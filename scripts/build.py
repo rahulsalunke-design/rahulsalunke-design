@@ -197,10 +197,10 @@ ICONS = {
 }
 
 
-def glow(a: str, cx: str) -> str:
+def glow(gid: str, a: str, cx: str) -> str:
     return (
-        f'<defs><radialGradient id="g" cx="{cx}" cy="0%" r="80%"><stop offset="0" stop-color="{a}" stop-opacity=".2"/>'
-        f'<stop offset="1" stop-color="{a}" stop-opacity="0"/></radialGradient></defs>'
+        f'<radialGradient id="{gid}" cx="{cx}" cy="0%" r="80%"><stop offset="0" stop-color="{a}" stop-opacity=".2"/>'
+        f'<stop offset="1" stop-color="{a}" stop-opacity="0"/></radialGradient>'
     )
 
 
@@ -212,53 +212,69 @@ def icon(p, x, y, scale: float = 1) -> str:
     )
 
 
-def card(p) -> str:
-    """Phone version: a compact card, inset 48px each side to line up with
-    the boxes in experience-m.svg."""
-    W, H, inset = 720, 312, 48
-    w = W - 2 * inset  # 624, the box width
+def card_phone(p, i: int, w: int) -> tuple[str, int]:
+    """One stacked card for the phone image. Returns (svg, height)."""
+    H = 312
     a = p["accent"]
-    name_size = 34 if len(p["name"]) < 16 else 26
+    long_name = len(p["name"]) >= 16
     lines = "".join(
         f'<text x="32" y="{186 + j * 30}" class="body" font-size="21" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
         for j, l in enumerate(p["lines"])
     )
-    body = (
-        f"{glow(a, '100%')}<g transform=\"translate({inset} 0)\">{panel(w, H, 18)}"
-        f'<rect width="{w}" height="{H}" rx="18" fill="url(#g)"/>'
-        f'<g class="up">{icon(p, 32, 40, 0.81)}'
+    return (
+        f"<defs>{glow(f'g{i}', a, '100%')}</defs>{panel(w, H, 18)}"
+        f'<rect width="{w}" height="{H}" rx="18" fill="url(#g{i})"/>'
+        f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 32, 40, 0.81)}'
         f'<text x="138" y="64" class="body" font-size="15" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
-        f'<text x="138" y="{105 if name_size == 34 else 101}" class="display" font-size="{name_size}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
+        f'<text x="138" y="{101 if long_name else 105}" class="display" font-size="{26 if long_name else 34}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
         f'<text x="{w - 32}" y="76" text-anchor="end" class="body" font-size="26" fill="#fff" fill-opacity=".4">↗</text>'
         f'<line x1="32" y1="138" x2="{w - 32}" y2="138" stroke="#fff" stroke-opacity=".07"/>'
         f"{lines}"
-        f'{chips(32, 240, p["chips"], size=17)}</g></g>'
-    )
-    return svg(W, H, f'{p["name"]}: {" ".join(p["lines"])}', body)
+        f'{chips(32, 240, p["chips"], size=17)}</g>'
+    ), H
 
 
-def row(p, i: int) -> str:
-    """Desktop version: a slim row, inset 64px each side to line up with
-    the boxes in experience.svg."""
-    W, H, inset = 1280, 136, 64
-    w = W - 2 * inset  # 1152, the box width
+def card_desktop(p, i: int, w: float) -> tuple[str, int]:
+    """One of the three side-by-side cards. Returns (svg, height)."""
+    H = 300
     a = p["accent"]
+    name_size = 24 if len(p["name"]) < 16 else 21
     lines = "".join(
-        f'<text x="536" y="{52 + j * 25}" class="body" font-size="17" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
+        f'<text x="28" y="{196 + j * 24}" class="body" font-size="16" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
         for j, l in enumerate(p["lines"])
     )
-    body = (
-        f"{glow(a, '0%')}<g transform=\"translate({inset} 0)\">{panel(w, H, 18)}"
-        f'<rect width="{w}" height="{H}" rx="18" fill="url(#g)"/>'
-        f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 32, 42, 0.81)}'
-        f'<text x="104" y="62" class="body" font-size="13" font-weight="500" letter-spacing="1.6" fill="{a}">{escape(p["kind"].upper())}</text>'
-        f'<text x="104" y="92" class="display" font-size="25" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
+    return (
+        f"<defs>{glow(f'g{i}', a, '100%')}</defs>{panel(w, H, 18)}"
+        f'<rect width="{w}" height="{H}" rx="18" fill="url(#g{i})"/>'
+        f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 28, 28, 0.75)}'
+        f'<text x="{w - 28:.0f}" y="56" text-anchor="end" class="body" font-size="22" fill="#fff" fill-opacity=".4">↗</text>'
+        f'<text x="28" y="124" class="body" font-size="13" font-weight="500" letter-spacing="1.6" fill="{a}">{escape(p["kind"].upper())}</text>'
+        f'<text x="28" y="156" class="display" font-size="{name_size}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
         f"{lines}"
-        f'{chips(536, 88, p["chips"], size=13)}'
-        f'<circle cx="{w - 54}" cy="68" r="22" fill="#fff" fill-opacity=".04" stroke="#fff" stroke-opacity=".12"/>'
-        f'<text x="{w - 54}" y="75" text-anchor="middle" class="body" font-size="19" fill="#fff" fill-opacity=".7">↗</text></g></g>'
-    )
-    return svg(W, H, f'{p["name"]}: {" ".join(p["lines"])}', body)
+        f'{chips(28, 240, p["chips"], size=13)}</g>'
+    ), H
+
+
+def projects(mobile: bool = False) -> str:
+    """All projects in one image, with boxes lined up with the experience boxes.
+    Desktop: three cards side by side. Phone: cards stacked."""
+    title = "Currently building: " + "; ".join(f'{p["name"]}: {" ".join(p["lines"])}' for p in PROJECTS)
+    if mobile:
+        W, inset, gap = 720, 48, 16
+        w = W - 2 * inset
+        parts, y = [], 0
+        for i, p in enumerate(PROJECTS):
+            body, h = card_phone(p, i, w)
+            parts.append(f'<g transform="translate({inset} {y})">{body}</g>')
+            y += h + gap
+        return svg(W, y - gap, title, "".join(parts))
+    W, inset, gap = 1280, 64, 24
+    w = (W - 2 * inset - 2 * gap) / 3
+    parts = []
+    for i, p in enumerate(PROJECTS):
+        body, h = card_desktop(p, i, w)
+        parts.append(f'<g transform="translate({inset + i * (w + gap):.1f} 0)">{body}</g>')
+    return svg(W, h, title, "".join(parts))
 
 
 # --------------------------------------------------------------------------
@@ -330,9 +346,8 @@ for src in sorted((ROOT / "src").glob("*.svg")):
     write(src.name, src.read_text().replace("{{FONTS}}", FONTS))
 write("experience.svg", experience())
 write("experience-m.svg", experience(mobile=True))
-for i, p in enumerate(PROJECTS):
-    write(f"project-{p['slug']}.svg", row(p, i))
-    write(f"project-{p['slug']}-m.svg", card(p))
+write("projects.svg", projects())
+write("projects-m.svg", projects(mobile=True))
 write("label-building.svg", label("Currently building"))
 write("label-building-m.svg", label("Currently building", mobile=True))
 write("btn-portfolio.svg", button("Portfolio", primary=True))

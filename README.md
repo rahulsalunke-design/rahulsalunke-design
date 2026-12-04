@@ -26,22 +26,10 @@
   <img src="./assets/label-building.svg" width="100%" alt="Currently building" />
 </picture>
 
-<a href="https://github.com/rahulsalunke-design/Otium">
+<a href="https://github.com/rahulsalunke-design?tab=repositories">
   <picture>
-    <source media="(max-width: 767px)" srcset="./assets/project-otium-m.svg" />
-    <img src="./assets/project-otium.svg" width="100%" alt="Otium: a calm macOS menu bar app for healthy work breaks and wellness reminders." />
-  </picture>
-</a>
-<a href="https://github.com/rahulsalunke-design/tabber">
-  <picture>
-    <source media="(max-width: 767px)" srcset="./assets/project-tab-debt-m.svg" />
-    <img src="./assets/project-tab-debt.svg" width="100%" alt="Tab Debt: a Chrome extension to take stock of open tabs and clear out the stale ones." />
-  </picture>
-</a>
-<a href="https://github.com/rahulsalunke-design/forward-deployed-designer">
-  <picture>
-    <source media="(max-width: 767px)" srcset="./assets/project-forward-deployed-designer-m.svg" />
-    <img src="./assets/project-forward-deployed-designer.svg" width="100%" alt="Forward-Deployed Designer: hands-on HTML guides to AI, design and coding tools, made with Claude." />
+    <source media="(max-width: 767px)" srcset="./assets/projects-m.svg" />
+    <img src="./assets/projects.svg" width="100%" alt="Currently building: Otium, a calm macOS menu bar app for healthy work breaks; Tab Debt, a Chrome extension to clear out stale tabs; Forward-Deployed Designer, hands-on HTML guides to AI, design and coding tools." />
   </picture>
 </a>
 
