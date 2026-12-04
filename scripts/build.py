@@ -155,23 +155,13 @@ def org_logo(o, x: float, cy: float, h: float, anchor: str = "middle") -> str:
     """Logo about h tall, vertically centred on cy. anchor: middle (x = centre) or start (x = left)."""
     kind = o["logo"]
     if kind == "oracle":
-        # "ORACLE NETSUITE" lockup: the red Oracle wordmark (Devicon; the letters
-        # span about y 55..73 of its 128 box) followed by NETSUITE in white.
-        oh = h * 0.8
-        ow = oh * 124 / 18
-        fs = oh * 0.98
-        gap = oh * 0.45
-        word = "NETSUITE"
-        nw = text_width(word, fs) + 0.6 * (len(word) - 1)
-        total = ow + gap + nw
-        left = x - total / 2 if anchor == "middle" else x
-        inner = (ROOT / "icons" / "oracle.svg").read_text()
-        inner = inner.replace("<svg ", f'<svg x="{left:.1f}" y="{cy - oh / 2:.1f}" width="{ow:.1f}" height="{oh:.1f}" preserveAspectRatio="xMinYMid meet" ', 1)
-        inner = inner.replace('viewBox="0 0 128 128"', 'viewBox="2 55 124 18"', 1)
-        return inner + (
-            f'<text x="{left + ow + gap:.1f}" y="{cy + fs * 0.36:.1f}" class="body" font-size="{fs:.1f}" '
-            f'font-weight="500" letter-spacing=".6" fill="#fff">{word}</text>'
-        )
+        # Official Oracle NetSuite logo (netsuite.com, dark-background version):
+        # small ORACLE above a large NetSuite, viewBox 88.2 x 32.
+        oh = h * 1.5
+        ow = oh * 88.1991 / 32
+        left = x - ow / 2 if anchor == "middle" else x
+        inner = (ROOT / "icons" / "oracle-netsuite.svg").read_text()
+        return inner.replace("<svg ", f'<svg x="{left:.1f}" y="{cy - oh / 2:.1f}" width="{ow:.1f}" height="{oh:.1f}" ', 1)
     if kind == "mitid":
         # MIT ID mark: orange rounded square with a square window and a dot, plus the name.
         m = h * 1.4  # mark size
@@ -194,10 +184,21 @@ def org_logo(o, x: float, cy: float, h: float, anchor: str = "middle") -> str:
     # capillary
     png = ROOT / "icons" / "capillary.png"
     if png.exists():
-        w = h * 1.35 * 300 / 65  # file is 300 x 65
+        # Butterfly + "capillary" wordmark (300 x 65 file), with TECHNOLOGIES set
+        # under the wordmark so the full company name reads clearly.
+        ih = h * 1.2
+        w = ih * 300 / 65
+        fs = h * 0.4
+        block = ih + fs * 1.1
+        top = cy - block / 2
         left = x - w / 2 if anchor == "middle" else x
+        tx = left + w * 0.285  # where the wordmark starts, after the butterfly
         data = base64.b64encode(png.read_bytes()).decode()
-        return f'<image x="{left:.1f}" y="{cy - h * 0.675:.1f}" width="{w:.1f}" height="{h * 1.35:.1f}" href="data:image/png;base64,{data}"/>'
+        return (
+            f'<image x="{left:.1f}" y="{top:.1f}" width="{w:.1f}" height="{ih:.1f}" href="data:image/png;base64,{data}"/>'
+            f'<text x="{tx:.1f}" y="{top + ih + fs * 0.95:.1f}" class="body" font-size="{fs:.1f}" font-weight="500" '
+            f'letter-spacing="{fs * 0.32:.1f}" fill="#fff" fill-opacity=".85">TECHNOLOGIES</text>'
+        )
     return (
         f'<text x="{x:.1f}" y="{cy + h * 0.36:.1f}" text-anchor="{anchor}" class="display" font-size="{h * 1.05:.0f}" '
         f'font-weight="700" fill="#fff">capillary</text>'
