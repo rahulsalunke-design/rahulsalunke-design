@@ -155,12 +155,23 @@ def org_logo(o, x: float, cy: float, h: float, anchor: str = "middle") -> str:
     """Logo about h tall, vertically centred on cy. anchor: middle (x = centre) or start (x = left)."""
     kind = o["logo"]
     if kind == "oracle":
-        # The Devicon wordmark sits in a 128 box; the letters span about y 55..73.
-        w = h * 128 / 18 * 0.96
-        left = x - w / 2 if anchor == "middle" else x
+        # "ORACLE NETSUITE" lockup: the red Oracle wordmark (Devicon; the letters
+        # span about y 55..73 of its 128 box) followed by NETSUITE in white.
+        oh = h * 0.8
+        ow = oh * 124 / 18
+        fs = oh * 0.98
+        gap = oh * 0.45
+        word = "NETSUITE"
+        nw = text_width(word, fs) + 0.6 * (len(word) - 1)
+        total = ow + gap + nw
+        left = x - total / 2 if anchor == "middle" else x
         inner = (ROOT / "icons" / "oracle.svg").read_text()
-        inner = inner.replace("<svg ", f'<svg x="{left:.1f}" y="{cy - h / 2:.1f}" width="{w:.1f}" height="{h:.1f}" preserveAspectRatio="xMidYMid meet" ', 1)
-        return inner.replace('viewBox="0 0 128 128"', 'viewBox="2 55 124 18"', 1)
+        inner = inner.replace("<svg ", f'<svg x="{left:.1f}" y="{cy - oh / 2:.1f}" width="{ow:.1f}" height="{oh:.1f}" preserveAspectRatio="xMinYMid meet" ', 1)
+        inner = inner.replace('viewBox="0 0 128 128"', 'viewBox="2 55 124 18"', 1)
+        return inner + (
+            f'<text x="{left + ow + gap:.1f}" y="{cy + fs * 0.36:.1f}" class="body" font-size="{fs:.1f}" '
+            f'font-weight="500" letter-spacing=".6" fill="#fff">{word}</text>'
+        )
     if kind == "mitid":
         # MIT ID mark: orange rounded square with a square window and a dot, plus the name.
         m = h * 1.4  # mark size
