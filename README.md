@@ -12,12 +12,10 @@
 
 <br />
 
-<a href="https://rahulsalunke.in">
-  <picture>
-    <source media="(max-width: 767px)" srcset="./assets/timeline-m.svg" />
-    <img src="./assets/timeline.svg" width="100%" alt="Previously associated with: MIT Institute of Design (M.Des, User Experience, 2021–2023), Capillary Technologies (Product Design Intern, 2023), Oracle NetSuite (UX Designer II, 2023–2026). Case studies on rahulsalunke.in." />
-  </picture>
-</a>
+<picture>
+  <source media="(max-width: 767px)" srcset="./assets/timeline-m.svg" />
+  <img src="./assets/timeline.svg" width="100%" alt="Previously associated with: MIT Institute of Design (M.Des, User Experience, 2021–2023), Capillary Technologies (Product Design Intern, 2023), Oracle NetSuite (UX Designer II, 2023–2026)." />
+</picture>
 
 <br />
 
@@ -44,8 +42,10 @@
 <br />
 
 <p align="center">
+  <!-- Hidden for now. To show the Portfolio button again, move it out of this comment:
   <a href="https://rahulsalunke.in"><img src="./assets/btn-portfolio.svg" height="44" alt="Portfolio" /></a>
   &nbsp;
+  -->
   <a href="https://www.linkedin.com/in/rahul-salunke-310245136"><img src="./assets/btn-linkedin.svg" height="44" alt="LinkedIn" /></a>
 </p>
 

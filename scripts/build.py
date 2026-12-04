@@ -75,6 +75,10 @@ TOOLS = [
 ]
 TOOLS = [t for t in TOOLS if not t.get("hidden")]
 
+# Hidden for now: the "Case studies on rahulsalunke.in" link on the timeline.
+# Set to True to bring it back (and un-comment the Portfolio button in README.md).
+SHOW_PORTFOLIO = False
+
 # --------------------------------------------------------------------------
 # Shared pieces
 # --------------------------------------------------------------------------
@@ -214,7 +218,7 @@ def timeline(mobile: bool = False) -> str:
         y = 196
         parts += [panel(W, H),
                   f'<text x="{pad}" y="72" class="body up" font-size="15" font-weight="500" letter-spacing="2.2" fill="#fff" fill-opacity=".45">PREVIOUSLY ASSOCIATED WITH</text>',
-                  f'<text x="{W - pad}" y="72" text-anchor="end" class="body up" font-size="16" fill="#4DB2FF">Case studies on rahulsalunke.in  ↗</text>',
+                  (f'<text x="{W - pad}" y="72" text-anchor="end" class="body up" font-size="16" fill="#4DB2FF">Case studies on rahulsalunke.in  ↗</text>' if SHOW_PORTFOLIO else ''),
                   f'<line x1="{pad}" y1="{y}" x2="{W - pad}" y2="{y}" stroke="#fff" stroke-opacity=".12" stroke-dasharray="4 6"/>']
         for i, o in enumerate(ASSOCIATIONS):
             cx = pad + cw / 2 + i * (cw + gap)
