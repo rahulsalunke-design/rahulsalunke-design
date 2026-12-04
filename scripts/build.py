@@ -116,10 +116,14 @@ def chips(x: float, y: float, labels, size=15, color="#fff") -> str:
     out = []
     for label in labels:
         w = text_width(label, size) + 26
+        h = size + 17
+        # Baseline = chip centre + half of Geist's cap height (~0.71em), so the
+        # letters sit optically centred in the pill.
+        base = y + h / 2 + size * 0.355
         out.append(
-            f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{size + 17}" rx="{(size + 17) / 2}" '
+            f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{h}" rx="{h / 2}" '
             f'fill="{color}" fill-opacity=".06" stroke="{color}" stroke-opacity=".14"/>'
-            f'<text x="{x + w / 2:.1f}" y="{y + size + 3.5}" text-anchor="middle" class="body" '
+            f'<text x="{x + w / 2:.1f}" y="{base:.1f}" text-anchor="middle" class="body" '
             f'font-size="{size}" fill="#fff" fill-opacity=".72">{escape(label)}</text>'
         )
         x += w + 10
