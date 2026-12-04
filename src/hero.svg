@@ -37,7 +37,7 @@
       <stop offset="0" stop-color="#0D99FF" stop-opacity=".16"/>
       <stop offset="1" stop-color="#0D99FF" stop-opacity="0"/>
     </radialGradient>
-    <clipPath id="card"><rect width="1280" height="440" rx="28"/></clipPath>
+    <clipPath id="card"><path d="M0 28A28 28 0 0 1 28 0H1252A28 28 0 0 1 1280 28V440H0Z"/></clipPath>
   </defs>
 
   <g clip-path="url(#card)">
@@ -45,7 +45,6 @@
     <rect width="1280" height="440" fill="url(#dots)" mask="url(#m)"/>
     <ellipse cx="1020" cy="120" rx="420" ry="260" fill="url(#glow)"/>
   </g>
-  <rect x=".5" y=".5" width="1279" height="439" rx="27.5" fill="none" stroke="#fff" stroke-opacity=".08"/>
 
   <!-- top bar -->
   <text x="64" y="80" class="display fade d1" font-size="28" font-weight="700" fill="#fff" letter-spacing="1">RS</text>

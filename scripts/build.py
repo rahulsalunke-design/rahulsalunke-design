@@ -138,6 +138,15 @@ def svg(w: int, h: int, title: str, body: str, extra_css: str = "") -> str:
     )
 
 
+def section(w: int, h: int, top: bool = False, bottom: bool = False, r: float = 28) -> str:
+    """Plain full-bleed background so stacked images read as one block.
+    Only the very first and last images round their outer corners."""
+    a, b = (r if top else 0), (r if bottom else 0)
+    d = (f"M0 {a}A{a} {a} 0 0 1 {a} 0H{w - a}A{a} {a} 0 0 1 {w} {a}"
+         f"V{h - b}A{b} {b} 0 0 1 {w - b} {h}H{b}A{b} {b} 0 0 1 0 {h - b}Z")
+    return f'<path d="{d}" fill="{BG}"/>'
+
+
 def panel(w: int, h: int, r: float = 28) -> str:
     return (
         f'<rect width="{w}" height="{h}" rx="{r}" fill="{BG}"/>'
@@ -216,7 +225,7 @@ def timeline(mobile: bool = False) -> str:
         W, H, pad, gap = 1280, 330, 64, 24
         cw = (W - 2 * pad - 2 * gap) / 3
         y = 196
-        parts += [panel(W, H),
+        parts += [section(W, H),
                   f'<text x="{pad}" y="72" class="body up" font-size="15" font-weight="500" letter-spacing="2.2" fill="#fff" fill-opacity=".45">PREVIOUSLY ASSOCIATED WITH</text>',
                   (f'<text x="{W - pad}" y="72" text-anchor="end" class="body up" font-size="16" fill="#4DB2FF">Case studies on rahulsalunke.in  ↗</text>' if SHOW_PORTFOLIO else ''),
                   f'<line x1="{pad}" y1="{y}" x2="{W - pad}" y2="{y}" stroke="#fff" stroke-opacity=".12" stroke-dasharray="4 6"/>']
@@ -233,7 +242,7 @@ def timeline(mobile: bool = False) -> str:
     W, pad, step, top = 720, 48, 150, 128
     H = top + step * len(ASSOCIATIONS) - 30 + pad
     lx = pad + 10
-    parts += [panel(W, H),
+    parts += [section(W, H),
               f'<text x="{pad}" y="72" class="body up" font-size="20" font-weight="500" letter-spacing="2.2" fill="#fff" fill-opacity=".45">PREVIOUSLY ASSOCIATED WITH</text>',
               f'<line x1="{lx}" y1="{top + 10}" x2="{lx}" y2="{top + step * (len(ASSOCIATIONS) - 1) + 10}" stroke="#fff" stroke-opacity=".14" stroke-dasharray="4 6"/>']
     for i, o in enumerate(ASSOCIATIONS):
@@ -338,14 +347,14 @@ def projects(mobile: bool = False) -> str:
             body, h = card_phone(p, i, w)
             parts.append(f'<g transform="translate({inset} {y})">{body}</g>')
             y += h + gap
-        return svg(W, y - gap, title, "".join(parts))
+        return svg(W, y - gap, title, section(W, y - gap) + "".join(parts))
     W, inset, gap = 1280, 64, 24
     w = (W - 2 * inset - 2 * gap) / 3
     parts = []
     for i, p in enumerate(PROJECTS):
         body, h = card_desktop(p, i, w)
         parts.append(f'<g transform="translate({inset + i * (w + gap):.1f} 0)">{body}</g>')
-    return svg(W, h, title, "".join(parts))
+    return svg(W, h, title, section(W, h) + "".join(parts))
 
 
 # --------------------------------------------------------------------------
@@ -380,7 +389,7 @@ def tools(mobile: bool = False) -> str:
     H = top + rows * th + (rows - 1) * gap + pad - 8
     head = 20 if mobile else 15
     icon_size = 52 if mobile else 48
-    parts = [panel(W, H)]
+    parts = [section(W, H)]
     parts.append(
         f'<text x="{pad}" y="72" class="body up" font-size="{head}" font-weight="500" letter-spacing="2.2" '
         'fill="#fff" fill-opacity=".45">DESIGN TOOL STACK</text>'
@@ -409,7 +418,7 @@ def tools(mobile: bool = False) -> str:
 def label(text: str, mobile: bool = False) -> str:
     W, H, size, inset = (720, 72, 22, 48) if mobile else (1280, 64, 15, 64)
     t = text.upper()
-    body = (
+    body = section(W, H) + (
         f'<text x="{inset}" y="{H / 2 + size / 3:.0f}" class="body" font-size="{size}" font-weight="500" letter-spacing="2.2" '
         f'fill="#8B949E">{escape(t)}</text>'
         f'<line x1="{inset + text_width(t, size) + 2.2 * len(t) + 24:.0f}" y1="{H / 2:.0f}" x2="{W - inset}" y2="{H / 2:.0f}" stroke="#8B949E" stroke-opacity=".3"/>'
@@ -444,7 +453,7 @@ def quote(mobile: bool = False) -> str:
             '“Curiosity is the Compass. <tspan fill-opacity="1" fill="#fff">Design is the Direction.</tspan>”</text>'
         )
         sig_y = 112
-    body = q + (
+    body = section(W, H, bottom=True) + q + (
         f'<text x="{W / 2}" y="{sig_y}" text-anchor="middle" class="body" font-size="{20 if mobile else 16}" '
         f'fill="#fff" fill-opacity=".3">Rahul Salunke  ·  India</text>'
     )
