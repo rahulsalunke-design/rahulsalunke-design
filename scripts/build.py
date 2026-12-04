@@ -1,15 +1,77 @@
 #!/usr/bin/env python3
 """Build the README's SVGs.
 
-Edit the templates in src/*.svg, then run:  python3 scripts/build.py
-Each template's {{FONTS}} placeholder is replaced with the brand fonts
-(embedded as base64, because GitHub shows SVGs as images that can't load
-web fonts). The finished files are written to assets/.
+    python3 scripts/build.py
+
+- src/*.svg are hand-made templates (the hero). Their {{FONTS}} placeholder is
+  replaced with the brand fonts, embedded as base64: GitHub shows SVGs as
+  images, and images can't load web fonts.
+- The experience strip and the project cards are generated from the data
+  below. To change a project, edit PROJECTS and rebuild.
+
+Everything is written to assets/.
 """
 import base64
+from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# --------------------------------------------------------------------------
+# Content
+# --------------------------------------------------------------------------
+
+EXPERIENCE = [
+    {
+        "company": "Oracle NetSuite",
+        "meta": "UX Designer II  ·  2023 – 2026",
+        "lines": ["Setup, integration and migration workflows", "for enterprise finance and supply chain."],
+        "chips": ["Enterprise ERP", "Integrations", "0 → 1"],
+    },
+    {
+        "company": "Capillary Technologies",
+        "meta": "Product Design Intern  ·  2023",
+        "lines": ["Request management redesign for a retail", "CRM and loyalty platform."],
+        "chips": ["CRM", "Ticketing", "Design system"],
+    },
+]
+
+# icon: one of "moon", "tabs", "book"
+PROJECTS = [
+    {
+        "slug": "otium",
+        "name": "Otium",
+        "kind": "macOS app",
+        "lines": ["A calm menu bar app for healthy", "work breaks and wellness reminders."],
+        "chips": ["Electron", "React", "TypeScript"],
+        "accent": "#6FD3A8",
+        "icon": "moon",
+    },
+    {
+        "slug": "tab-debt",
+        "name": "Tab Debt",
+        "kind": "Chrome extension",
+        "lines": ["Take stock of your open tabs and", "clear out the stale ones."],
+        "chips": ["JavaScript", "Chrome API"],
+        "accent": "#F5B544",
+        "icon": "tabs",
+    },
+    {
+        "slug": "forward-deployed-designer",
+        "name": "Forward-Deployed Designer",
+        "kind": "Tutorials",
+        "lines": ["Hands-on HTML guides to AI, design", "and coding tools, made with Claude."],
+        "chips": ["Claude Code", "Figma", "HTML"],
+        "accent": "#4DB2FF",
+        "icon": "book",
+    },
+]
+
+# --------------------------------------------------------------------------
+# Shared pieces
+# --------------------------------------------------------------------------
+
+BG = "#0B0F14"
 
 
 def font_face(family: str, file: str) -> str:
@@ -22,8 +84,190 @@ def font_face(family: str, file: str) -> str:
 
 FONTS = font_face("Space Grotesk", "SpaceGrotesk.woff2") + font_face("Geist", "Geist.woff2")
 
+BASE_CSS = """
+.display{font-family:'Space Grotesk',ui-sans-serif,system-ui,sans-serif}
+.body{font-family:'Geist',ui-sans-serif,system-ui,sans-serif}
+.up{animation:up .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+"""
+
+
+def text_width(s: str, size: float) -> float:
+    """Rough width of Geist text; good enough to size chips."""
+    narrow, wide = set("il.,'|!:;· 1→"), set("mwMW")
+    units = sum(0.3 if c in narrow else 0.82 if c in wide else 0.6 if c.isupper() else 0.53 for c in s)
+    return units * size
+
+
+def chips(x: float, y: float, labels, size=15, color="#fff") -> str:
+    out = []
+    for label in labels:
+        w = text_width(label, size) + 26
+        out.append(
+            f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{size + 17}" rx="{(size + 17) / 2}" '
+            f'fill="{color}" fill-opacity=".06" stroke="{color}" stroke-opacity=".14"/>'
+            f'<text x="{x + w / 2:.1f}" y="{y + size + 3.5}" text-anchor="middle" class="body" '
+            f'font-size="{size}" fill="#fff" fill-opacity=".72">{escape(label)}</text>'
+        )
+        x += w + 10
+    return "".join(out)
+
+
+def svg(w: int, h: int, title: str, body: str, extra_css: str = "") -> str:
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+        f'role="img" aria-label="{escape(title)}">'
+        f"<title>{escape(title)}</title>"
+        f"<defs><style>{FONTS}{BASE_CSS}{extra_css}</style>"
+        f'<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">'
+        f'<circle cx="2" cy="2" r="1.1" fill="#fff" fill-opacity=".07"/></pattern></defs>'
+        f"{body}</svg>"
+    )
+
+
+def panel(w: int, h: int) -> str:
+    return (
+        f'<rect width="{w}" height="{h}" rx="28" fill="{BG}"/>'
+        f'<rect width="{w}" height="{h}" rx="28" fill="url(#dots)"/>'
+        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="27.5" fill="none" stroke="#fff" stroke-opacity=".08"/>'
+    )
+
+
+# --------------------------------------------------------------------------
+# Experience strip
+# --------------------------------------------------------------------------
+
+
+def experience() -> str:
+    W, H = 1280, 392
+    parts = [panel(W, H)]
+    parts.append(
+        '<text x="64" y="72" class="body up" font-size="15" font-weight="500" letter-spacing="2.2" '
+        'fill="#fff" fill-opacity=".45">WHERE I’VE DESIGNED</text>'
+        '<text x="1216" y="72" text-anchor="end" class="body up" font-size="16" fill="#4DB2FF">'
+        "Case studies on rahulsalunke.in  ↗</text>"
+    )
+    col_w = (W - 128 - 32) / 2
+    for i, job in enumerate(EXPERIENCE):
+        x = 64 + i * (col_w + 32)
+        y = 104
+        delay = f"animation-delay:{0.15 + i * 0.15:.2f}s"
+        lines = "".join(
+            f'<text x="{x + 32}" y="{y + 126 + j * 26}" class="body" font-size="18" fill="#fff" fill-opacity=".62">{escape(l)}</text>'
+            for j, l in enumerate(job["lines"])
+        )
+        parts.append(
+            f'<g class="up" style="{delay}">'
+            f'<rect x="{x}" y="{y}" width="{col_w}" height="240" rx="18" fill="#fff" fill-opacity=".025" stroke="#fff" stroke-opacity=".08"/>'
+            f'<circle cx="{x + 39}" cy="{y + 44}" r="6" fill="none" stroke="#4DB2FF" stroke-width="2"/>'
+            f'<text x="{x + 56}" y="{y + 54}" class="display" font-size="30" font-weight="500" fill="#fff">{escape(job["company"])}</text>'
+            f'<text x="{x + 32}" y="{y + 86}" class="body" font-size="16" fill="#fff" fill-opacity=".42">{escape(job["meta"])}</text>'
+            f"{lines}</g>"
+        )
+        parts.append(f'<g class="up" style="{delay}">{chips(x + 32, y + 180, job["chips"])}</g>')
+    return svg(W, H, "Where I've designed: Oracle NetSuite and Capillary Technologies", "".join(parts))
+
+
+# --------------------------------------------------------------------------
+# Project cards
+# --------------------------------------------------------------------------
+
+ICONS = {
+    # a crescent moon
+    "moon": '<path d="M34 16a16 16 0 1 0 14 22A13 13 0 0 1 34 16z" fill="none" stroke="{a}" stroke-width="2.5" stroke-linejoin="round"/>',
+    # three stacked browser tabs
+    "tabs": '<rect x="14" y="26" width="36" height="22" rx="4" fill="none" stroke="{a}" stroke-width="2.5"/>'
+            '<path d="M18 26v-5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5" fill="none" stroke="{a}" stroke-width="2.5"/>'
+            '<path d="M34 21h9a3 3 0 0 1 3 3v2" fill="none" stroke="{a}" stroke-width="2.5" stroke-opacity=".5"/>',
+    # an open book
+    "book": '<path d="M32 22c-5-4-11-5-17-4v26c6-1 12 0 17 4 5-4 11-5 17-4V18c-6-1-12 0-17 4z" fill="none" stroke="{a}" stroke-width="2.5" stroke-linejoin="round"/>'
+            '<path d="M32 22v26" stroke="{a}" stroke-width="2.5"/>',
+}
+
+
+def card(p) -> str:
+    W, H = 640, 400
+    a = p["accent"]
+    glow = (
+        f'<radialGradient id="g" cx="100%" cy="0%" r="80%"><stop offset="0" stop-color="{a}" stop-opacity=".22"/>'
+        f'<stop offset="1" stop-color="{a}" stop-opacity="0"/></radialGradient>'
+    )
+    name_size = 40 if len(p["name"]) < 16 else 34
+    lines = "".join(
+        f'<text x="48" y="{258 + j * 34}" class="body" font-size="24" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
+        for j, l in enumerate(p["lines"])
+    )
+    body = (
+        f"<defs>{glow}</defs>{panel(W, H)}"
+        f'<rect width="{W}" height="{H}" rx="28" fill="url(#g)"/>'
+        f'<g class="up">'
+        f'<g transform="translate(48 44)"><rect width="64" height="64" rx="16" fill="{a}" fill-opacity=".1" stroke="{a}" stroke-opacity=".3"/>'
+        f'{ICONS[p["icon"]].format(a=a)}</g>'
+        f'<text x="592" y="84" text-anchor="end" class="body" font-size="30" fill="#fff" fill-opacity=".4">↗</text>'
+        f'<text x="48" y="168" class="body" font-size="17" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
+        f'<text x="48" y="212" class="display" font-size="{name_size}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
+        f"{lines}</g>"
+        f'<g class="up" style="animation-delay:.15s">{chips(48, 326, p["chips"], size=19)}</g>'
+    )
+    return svg(W, H, f'{p["name"]}: {" ".join(p["lines"])}', body)
+
+
+# --------------------------------------------------------------------------
+# Section label, link buttons and closing quote
+# --------------------------------------------------------------------------
+
+
+def label(text: str) -> str:
+    W, H = 1280, 64
+    body = (
+        f'<text x="8" y="40" class="body" font-size="15" font-weight="500" letter-spacing="2.2" '
+        f'fill="#8B949E">{escape(text.upper())}</text>'
+        f'<line x1="{text_width(text.upper(), 15) + 2.2 * len(text) + 32:.0f}" y1="35" x2="1272" y2="35" stroke="#8B949E" stroke-opacity=".3"/>'
+    )
+    return svg(W, H, text, body)
+
+
+def button(text: str, primary: bool) -> str:
+    W, H = 300, 72
+    fill = '#fff' if primary else BG
+    color = BG if primary else '#fff'
+    body = (
+        f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="{(H - 2) / 2}" fill="{fill}" '
+        f'stroke="#fff" stroke-opacity="{1 if primary else .18}"/>'
+        f'<text x="{W / 2}" y="{H / 2 + 7}" text-anchor="middle" class="body" font-size="20" font-weight="500" fill="{color}">{escape(text)}  ↗</text>'
+    )
+    return svg(W, H, text, body)
+
+
+def quote() -> str:
+    W, H = 1280, 150
+    body = (
+        f'<text x="640" y="68" text-anchor="middle" class="display" font-size="30" font-weight="400" fill="#fff" fill-opacity=".38">'
+        f'“Curiosity is the Compass. <tspan fill-opacity="1" fill="#fff">Design is the Direction.</tspan>”</text>'
+        f'<text x="640" y="112" text-anchor="middle" class="body" font-size="16" fill="#fff" fill-opacity=".3">Rahul Salunke  ·  India</text>'
+    )
+    return svg(W, H, "Curiosity is the Compass. Design is the Direction.", body)
+
+
+# --------------------------------------------------------------------------
+# Build
+# --------------------------------------------------------------------------
+
+
+def write(name: str, content: str) -> None:
+    out = ROOT / "assets" / name
+    out.write_text(content)
+    print(f"built assets/{name}  ({out.stat().st_size // 1024} KB)")
+
+
 (ROOT / "assets").mkdir(exist_ok=True)
 for src in sorted((ROOT / "src").glob("*.svg")):
-    out = ROOT / "assets" / src.name
-    out.write_text(src.read_text().replace("{{FONTS}}", FONTS))
-    print(f"built {out.relative_to(ROOT)}  ({out.stat().st_size // 1024} KB)")
+    write(src.name, src.read_text().replace("{{FONTS}}", FONTS))
+write("experience.svg", experience())
+for p in PROJECTS:
+    write(f"card-{p['slug']}.svg", card(p))
+write("label-building.svg", label("Currently building"))
+write("btn-portfolio.svg", button("Portfolio", primary=True))
+write("btn-linkedin.svg", button("LinkedIn", primary=False))
+write("quote.svg", quote())

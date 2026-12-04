@@ -1,0 +1,18 @@
+#!/bin/sh
+# Render README.md with GitHub's own Markdown renderer into preview.html
+# (a dark, GitHub-like page) so it can be checked before pushing.
+cd "$(dirname "$0")/.." || exit 1
+BODY=$(gh api markdown -f mode=gfm -f context=rahulsalunke-design/rahulsalunke-design -f text="$(cat README.md)")
+cat > preview.html <<HTML
+<!doctype html><meta charset="utf-8"><title>Profile preview</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.box{max-width:880px;margin:32px auto;border:1px solid #30363d;border-radius:6px;padding:24px}
+.hdr{font-size:12px;color:#8b949e;margin:-8px 0 16px}
+img{max-width:100%;box-sizing:border-box}a{color:#4493f8}p{margin:0 0 16px}
+</style>
+<div class="box"><div class="hdr">rahulsalunke-design / README.md</div>
+$BODY
+</div>
+HTML
+echo "wrote preview.html"
