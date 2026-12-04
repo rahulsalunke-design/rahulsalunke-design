@@ -72,13 +72,14 @@ PROJECTS = [
 # "color" fills single-colour logos; None keeps the logo's own colours.
 TOOLS = [
     {"name": "Figma", "icon": "figma.svg", "color": None},
-    {"name": "Paper", "icon": "paper.svg", "color": None},
+    {"name": "Paper", "icon": "paper.svg", "color": None, "hidden": True},  # show later: delete "hidden"
     {"name": "Claude Code", "icon": "claude.svg", "color": "#D97757"},
     {"name": "Codex", "icon": "openai.svg", "color": "#FFFFFF"},
     {"name": "VS Code", "icon": "vscode.svg", "color": None},
     {"name": "Cursor", "icon": "cursor.svg", "color": "#FFFFFF"},
     {"name": "GitHub", "icon": "github.svg", "color": "#FFFFFF"},
 ]
+TOOLS = [t for t in TOOLS if not t.get("hidden")]
 
 # --------------------------------------------------------------------------
 # Shared pieces
