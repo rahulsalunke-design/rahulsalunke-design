@@ -67,14 +67,17 @@ PROJECTS = [
     },
 ]
 
-# Logos live in icons/ (Figma and VS Code from Devicon, MIT; the rest from
-# Simple Icons, CC0). "color" fills single-colour logos; None keeps the logo's own colours.
+# Logos live in icons/ (Figma and VS Code from Devicon, MIT; Claude, OpenAI,
+# GitHub and Cursor from Simple Icons, CC0; Paper's mark from paper.design).
+# "color" fills single-colour logos; None keeps the logo's own colours.
 TOOLS = [
     {"name": "Figma", "icon": "figma.svg", "color": None},
+    {"name": "Paper", "icon": "paper.svg", "color": None},
     {"name": "Claude Code", "icon": "claude.svg", "color": "#D97757"},
+    {"name": "Codex", "icon": "openai.svg", "color": "#FFFFFF"},
     {"name": "VS Code", "icon": "vscode.svg", "color": None},
-    {"name": "GitHub", "icon": "github.svg", "color": "#FFFFFF"},
     {"name": "Cursor", "icon": "cursor.svg", "color": "#FFFFFF"},
+    {"name": "GitHub", "icon": "github.svg", "color": "#FFFFFF"},
 ]
 
 # --------------------------------------------------------------------------
@@ -289,7 +292,7 @@ def projects(mobile: bool = False) -> str:
 
 # --------------------------------------------------------------------------
 # Design tool stack
-#   Desktop: one row of five tiles. Phone: a 3 + 2 grid.
+#   Desktop: one row of tiles. Phone: a grid of four columns.
 # --------------------------------------------------------------------------
 
 import re
@@ -311,7 +314,7 @@ def tools(mobile: bool = False) -> str:
     W = 720 if mobile else 1280
     pad = 48 if mobile else 64
     gap = 16 if mobile else 24
-    cols = 3 if mobile else len(TOOLS)
+    cols = 4 if mobile else len(TOOLS)
     rows = -(-len(TOOLS) // cols)
     tw = (W - 2 * pad - (cols - 1) * gap) / cols
     th = 150 if mobile else 140
