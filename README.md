@@ -34,6 +34,13 @@
 </a>
 
 <br />
+
+<picture>
+  <source media="(max-width: 767px)" srcset="./assets/tools-m.svg" />
+  <img src="./assets/tools.svg" width="100%" alt="Design tool stack: Figma, Claude Code, VS Code, GitHub, Cursor." />
+</picture>
+
+<br />
 <br />
 
 <p align="center">

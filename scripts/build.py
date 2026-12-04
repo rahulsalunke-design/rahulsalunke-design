@@ -67,6 +67,16 @@ PROJECTS = [
     },
 ]
 
+# Logos live in icons/ (Figma and VS Code from Devicon, MIT; the rest from
+# Simple Icons, CC0). "color" fills single-colour logos; None keeps the logo's own colours.
+TOOLS = [
+    {"name": "Figma", "icon": "figma.svg", "color": None},
+    {"name": "Claude Code", "icon": "claude.svg", "color": "#D97757"},
+    {"name": "VS Code", "icon": "vscode.svg", "color": None},
+    {"name": "GitHub", "icon": "github.svg", "color": "#FFFFFF"},
+    {"name": "Cursor", "icon": "cursor.svg", "color": "#FFFFFF"},
+]
+
 # --------------------------------------------------------------------------
 # Shared pieces
 # --------------------------------------------------------------------------
@@ -278,6 +288,59 @@ def projects(mobile: bool = False) -> str:
 
 
 # --------------------------------------------------------------------------
+# Design tool stack
+#   Desktop: one row of five tiles. Phone: a 3 + 2 grid.
+# --------------------------------------------------------------------------
+
+import re
+
+
+def logo(t, i: int, x: float, y: float, size: float) -> str:
+    """Place a logo file as a nested <svg>, with its ids made unique."""
+    raw = (ROOT / "icons" / t["icon"]).read_text()
+    raw = re.sub(r"<title>.*?</title>", "", raw)
+    raw = re.sub(r'id="([^"]+)"', rf'id="t{i}-\1"', raw)
+    raw = re.sub(r"url\(#([^)]+)\)", rf"url(#t{i}-\1)", raw)
+    raw = raw.replace("<svg ", f'<svg x="{x:.1f}" y="{y:.1f}" width="{size}" height="{size}" ', 1)
+    if t["color"]:
+        raw = raw.replace("<svg ", f'<svg fill="{t["color"]}" ', 1)
+    return raw
+
+
+def tools(mobile: bool = False) -> str:
+    W = 720 if mobile else 1280
+    pad = 48 if mobile else 64
+    gap = 16 if mobile else 24
+    cols = 3 if mobile else len(TOOLS)
+    rows = -(-len(TOOLS) // cols)
+    tw = (W - 2 * pad - (cols - 1) * gap) / cols
+    th = 150 if mobile else 140
+    top = 108
+    H = top + rows * th + (rows - 1) * gap + pad - 8
+    head = 20 if mobile else 15
+    icon_size = 52 if mobile else 48
+    parts = [panel(W, H)]
+    parts.append(
+        f'<text x="{pad}" y="72" class="body up" font-size="{head}" font-weight="500" letter-spacing="2.2" '
+        'fill="#fff" fill-opacity=".45">DESIGN TOOL STACK</text>'
+    )
+    for i, t in enumerate(TOOLS):
+        r, c = divmod(i, cols)
+        x = pad + c * (tw + gap)
+        y = top + r * (th + gap)
+        cx = x + tw / 2
+        parts.append(
+            f'<g class="up" style="animation-delay:{0.1 + i * 0.08:.2f}s">'
+            f'<rect x="{x:.1f}" y="{y}" width="{tw:.1f}" height="{th}" rx="18" fill="#fff" fill-opacity=".025" stroke="#fff" stroke-opacity=".08"/>'
+            f"{logo(t, i, cx - icon_size / 2, y + 28, icon_size)}"
+            f'<text x="{cx:.1f}" y="{y + th - 26}" text-anchor="middle" class="body" font-size="{20 if mobile else 16}" '
+            f'font-weight="500" fill="#fff" fill-opacity=".72">{escape(t["name"])}</text></g>'
+        )
+    title = "Design tool stack: " + ", ".join(t["name"] for t in TOOLS)
+    return svg(W, H, title, "".join(parts))
+
+
+# --------------------------------------------------------------------------
 # Section label, link buttons and closing quote
 # --------------------------------------------------------------------------
 
@@ -348,6 +411,8 @@ write("experience.svg", experience())
 write("experience-m.svg", experience(mobile=True))
 write("projects.svg", projects())
 write("projects-m.svg", projects(mobile=True))
+write("tools.svg", tools())
+write("tools-m.svg", tools(mobile=True))
 write("label-building.svg", label("Currently building"))
 write("label-building-m.svg", label("Currently building", mobile=True))
 write("btn-portfolio.svg", button("Portfolio", primary=True))
