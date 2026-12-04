@@ -204,54 +204,55 @@ def glow(a: str, cx: str) -> str:
     )
 
 
-def icon(p, x, y) -> str:
+def icon(p, x, y, scale: float = 1) -> str:
     a = p["accent"]
     return (
-        f'<g transform="translate({x} {y})"><rect width="64" height="64" rx="16" fill="{a}" fill-opacity=".1" stroke="{a}" stroke-opacity=".3"/>'
+        f'<g transform="translate({x} {y}) scale({scale})"><rect width="64" height="64" rx="16" fill="{a}" fill-opacity=".1" stroke="{a}" stroke-opacity=".3"/>'
         f'{ICONS[p["icon"]].format(a=a)}</g>'
     )
 
 
 def card(p) -> str:
-    """Phone version."""
-    W, H = 640, 400
+    """Phone version: a compact card."""
+    W, H = 640, 312
     a = p["accent"]
-    name_size = 40 if len(p["name"]) < 16 else 34
+    name_size = 34 if len(p["name"]) < 16 else 30
     lines = "".join(
-        f'<text x="48" y="{258 + j * 34}" class="body" font-size="24" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
+        f'<text x="44" y="{186 + j * 30}" class="body" font-size="21" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
         for j, l in enumerate(p["lines"])
     )
     body = (
         f"{glow(a, '100%')}{panel(W, H)}"
         f'<rect width="{W}" height="{H}" rx="28" fill="url(#g)"/>'
-        f'<g class="up">{icon(p, 48, 44)}'
-        f'<text x="592" y="84" text-anchor="end" class="body" font-size="30" fill="#fff" fill-opacity=".4">↗</text>'
-        f'<text x="48" y="168" class="body" font-size="17" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
-        f'<text x="48" y="212" class="display" font-size="{name_size}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
+        f'<g class="up">{icon(p, 44, 40, 0.81)}'
+        f'<text x="152" y="64" class="body" font-size="15" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
+        f'<text x="152" y="{105 if name_size == 34 else 101}" class="display" font-size="{name_size if name_size == 34 else 26}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
+        f'<text x="596" y="76" text-anchor="end" class="body" font-size="26" fill="#fff" fill-opacity=".4">↗</text>'
+        f'<line x1="44" y1="138" x2="596" y2="138" stroke="#fff" stroke-opacity=".07"/>'
         f"{lines}"
-        f'{chips(48, 326, p["chips"], size=19)}</g>'
+        f'{chips(44, 240, p["chips"], size=17)}</g>'
     )
     return svg(W, H, f'{p["name"]}: {" ".join(p["lines"])}', body)
 
 
 def row(p, i: int) -> str:
-    """Desktop version: a full-width row."""
-    W, H = 1280, 184
+    """Desktop version: a slim full-width row."""
+    W, H = 1280, 136
     a = p["accent"]
     lines = "".join(
-        f'<text x="680" y="{68 + j * 29}" class="body" font-size="21" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
+        f'<text x="680" y="{52 + j * 25}" class="body" font-size="17" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
         for j, l in enumerate(p["lines"])
     )
     body = (
         f"{glow(a, '0%')}{panel(W, H)}"
-        f'<rect width="{W}" height="{H}" rx="28" fill="url(#g)"/>'
-        f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 48, 60)}'
-        f'<text x="144" y="84" class="body" font-size="15" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
-        f'<text x="144" y="124" class="display" font-size="32" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
+        f'<rect width="{W}" height="{H}" rx="24" fill="url(#g)"/>'
+        f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 44, 42, 0.81)}'
+        f'<text x="124" y="62" class="body" font-size="13" font-weight="500" letter-spacing="1.6" fill="{a}">{escape(p["kind"].upper())}</text>'
+        f'<text x="124" y="92" class="display" font-size="25" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
         f"{lines}"
-        f'{chips(680, 112, p["chips"], size=16)}'
-        f'<circle cx="1196" cy="92" r="30" fill="#fff" fill-opacity=".04" stroke="#fff" stroke-opacity=".12"/>'
-        f'<text x="1196" y="101" text-anchor="middle" class="body" font-size="24" fill="#fff" fill-opacity=".7">↗</text></g>'
+        f'{chips(680, 88, p["chips"], size=13)}'
+        f'<circle cx="1210" cy="68" r="22" fill="#fff" fill-opacity=".04" stroke="#fff" stroke-opacity=".12"/>'
+        f'<text x="1210" y="75" text-anchor="middle" class="body" font-size="19" fill="#fff" fill-opacity=".7">↗</text></g>'
     )
     return svg(W, H, f'{p["name"]}: {" ".join(p["lines"])}', body)
 
