@@ -68,7 +68,7 @@ TOOLS = [
     {"name": "Figma", "icon": "figma.svg", "color": None},
     {"name": "Paper", "icon": "paper.svg", "color": None, "hidden": True},  # show later: delete "hidden"
     {"name": "Claude Code", "icon": "claude.svg", "color": "#D97757"},
-    {"name": "Codex", "icon": "openai.svg", "color": "#FFFFFF"},
+    {"name": "OpenAI Codex", "icon": "openai.svg", "color": "#FFFFFF"},
     {"name": "VS Code", "icon": "vscode.svg", "color": None},
     {"name": "Cursor", "icon": "cursor.svg", "color": "#FFFFFF"},
     {"name": "GitHub", "icon": "github.svg", "color": "#FFFFFF"},
