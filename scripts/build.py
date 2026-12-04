@@ -136,47 +136,58 @@ def panel(w: int, h: int) -> str:
 
 # --------------------------------------------------------------------------
 # Experience strip
+#   Desktop: two panels side by side (1280 wide).
+#   Phone:   panels stacked (720 wide), so the text stays readable.
 # --------------------------------------------------------------------------
 
 
-def experience() -> str:
-    W, H = 1280, 392
+def experience(mobile: bool = False) -> str:
+    W = 720 if mobile else 1280
+    pad = 48 if mobile else 64
+    gap = 24 if mobile else 32
+    col_w = W - 2 * pad if mobile else (W - 2 * pad - gap) / 2
+    ph = 250  # panel height
+    top = 108
+    H = top + (2 * ph + gap if mobile else ph) + pad - 8
     parts = [panel(W, H)]
+    head_size = 20 if mobile else 15
     parts.append(
-        '<text x="64" y="72" class="body up" font-size="15" font-weight="500" letter-spacing="2.2" '
+        f'<text x="{pad}" y="72" class="body up" font-size="{head_size}" font-weight="500" letter-spacing="2.2" '
         'fill="#fff" fill-opacity=".45">WHERE I’VE DESIGNED</text>'
-        '<text x="1216" y="72" text-anchor="end" class="body up" font-size="16" fill="#4DB2FF">'
-        "Case studies on rahulsalunke.in  ↗</text>"
+        f'<text x="{W - pad}" y="72" text-anchor="end" class="body up" font-size="{head_size + 1}" fill="#4DB2FF">'
+        f'{"Case studies ↗" if mobile else "Case studies on rahulsalunke.in  ↗"}</text>'
     )
-    col_w = (W - 128 - 32) / 2
+    s = 1.12 if mobile else 1  # text scale on phones
     for i, job in enumerate(EXPERIENCE):
-        x = 64 + i * (col_w + 32)
-        y = 104
+        x = pad if mobile else pad + i * (col_w + gap)
+        y = top + i * (ph + gap) if mobile else top
         delay = f"animation-delay:{0.15 + i * 0.15:.2f}s"
         lines = "".join(
-            f'<text x="{x + 32}" y="{y + 126 + j * 26}" class="body" font-size="18" fill="#fff" fill-opacity=".62">{escape(l)}</text>'
+            f'<text x="{x + 32}" y="{y + 132 + j * 30}" class="body" font-size="{18 * s:.0f}" fill="#fff" fill-opacity=".62">{escape(l)}</text>'
             for j, l in enumerate(job["lines"])
         )
         parts.append(
             f'<g class="up" style="{delay}">'
-            f'<rect x="{x}" y="{y}" width="{col_w}" height="240" rx="18" fill="#fff" fill-opacity=".025" stroke="#fff" stroke-opacity=".08"/>'
+            f'<rect x="{x}" y="{y}" width="{col_w}" height="{ph}" rx="18" fill="#fff" fill-opacity=".025" stroke="#fff" stroke-opacity=".08"/>'
             f'<circle cx="{x + 39}" cy="{y + 44}" r="6" fill="none" stroke="#4DB2FF" stroke-width="2"/>'
-            f'<text x="{x + 56}" y="{y + 54}" class="display" font-size="30" font-weight="500" fill="#fff">{escape(job["company"])}</text>'
-            f'<text x="{x + 32}" y="{y + 86}" class="body" font-size="16" fill="#fff" fill-opacity=".42">{escape(job["meta"])}</text>'
-            f"{lines}</g>"
+            f'<text x="{x + 56}" y="{y + 55}" class="display" font-size="{30 * s:.0f}" font-weight="500" fill="#fff">{escape(job["company"])}</text>'
+            f'<text x="{x + 32}" y="{y + 90}" class="body" font-size="{16 * s:.0f}" fill="#fff" fill-opacity=".42">{escape(job["meta"])}</text>'
+            f"{lines}"
+            f"{chips(x + 32, y + 188, job['chips'], size=round(15 * s))}</g>"
         )
-        parts.append(f'<g class="up" style="{delay}">{chips(x + 32, y + 180, job["chips"])}</g>')
     return svg(W, H, "Where I've designed: Oracle NetSuite and Capillary Technologies", "".join(parts))
 
 
 # --------------------------------------------------------------------------
-# Project cards
+# Projects
+#   Desktop: one full-width row per project (1280 wide).
+#   Phone:   one card per project (640 wide).
 # --------------------------------------------------------------------------
 
 ICONS = {
     # a crescent moon
     "moon": '<path d="M34 16a16 16 0 1 0 14 22A13 13 0 0 1 34 16z" fill="none" stroke="{a}" stroke-width="2.5" stroke-linejoin="round"/>',
-    # three stacked browser tabs
+    # stacked browser tabs
     "tabs": '<rect x="14" y="26" width="36" height="22" rx="4" fill="none" stroke="{a}" stroke-width="2.5"/>'
             '<path d="M18 26v-5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5" fill="none" stroke="{a}" stroke-width="2.5"/>'
             '<path d="M34 21h9a3 3 0 0 1 3 3v2" fill="none" stroke="{a}" stroke-width="2.5" stroke-opacity=".5"/>',
@@ -186,29 +197,61 @@ ICONS = {
 }
 
 
+def glow(a: str, cx: str) -> str:
+    return (
+        f'<defs><radialGradient id="g" cx="{cx}" cy="0%" r="80%"><stop offset="0" stop-color="{a}" stop-opacity=".2"/>'
+        f'<stop offset="1" stop-color="{a}" stop-opacity="0"/></radialGradient></defs>'
+    )
+
+
+def icon(p, x, y) -> str:
+    a = p["accent"]
+    return (
+        f'<g transform="translate({x} {y})"><rect width="64" height="64" rx="16" fill="{a}" fill-opacity=".1" stroke="{a}" stroke-opacity=".3"/>'
+        f'{ICONS[p["icon"]].format(a=a)}</g>'
+    )
+
+
 def card(p) -> str:
+    """Phone version."""
     W, H = 640, 400
     a = p["accent"]
-    glow = (
-        f'<radialGradient id="g" cx="100%" cy="0%" r="80%"><stop offset="0" stop-color="{a}" stop-opacity=".22"/>'
-        f'<stop offset="1" stop-color="{a}" stop-opacity="0"/></radialGradient>'
-    )
     name_size = 40 if len(p["name"]) < 16 else 34
     lines = "".join(
         f'<text x="48" y="{258 + j * 34}" class="body" font-size="24" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
         for j, l in enumerate(p["lines"])
     )
     body = (
-        f"<defs>{glow}</defs>{panel(W, H)}"
+        f"{glow(a, '100%')}{panel(W, H)}"
         f'<rect width="{W}" height="{H}" rx="28" fill="url(#g)"/>'
-        f'<g class="up">'
-        f'<g transform="translate(48 44)"><rect width="64" height="64" rx="16" fill="{a}" fill-opacity=".1" stroke="{a}" stroke-opacity=".3"/>'
-        f'{ICONS[p["icon"]].format(a=a)}</g>'
+        f'<g class="up">{icon(p, 48, 44)}'
         f'<text x="592" y="84" text-anchor="end" class="body" font-size="30" fill="#fff" fill-opacity=".4">↗</text>'
         f'<text x="48" y="168" class="body" font-size="17" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
         f'<text x="48" y="212" class="display" font-size="{name_size}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
-        f"{lines}</g>"
-        f'<g class="up" style="animation-delay:.15s">{chips(48, 326, p["chips"], size=19)}</g>'
+        f"{lines}"
+        f'{chips(48, 326, p["chips"], size=19)}</g>'
+    )
+    return svg(W, H, f'{p["name"]}: {" ".join(p["lines"])}', body)
+
+
+def row(p, i: int) -> str:
+    """Desktop version: a full-width row."""
+    W, H = 1280, 184
+    a = p["accent"]
+    lines = "".join(
+        f'<text x="680" y="{68 + j * 29}" class="body" font-size="21" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
+        for j, l in enumerate(p["lines"])
+    )
+    body = (
+        f"{glow(a, '0%')}{panel(W, H)}"
+        f'<rect width="{W}" height="{H}" rx="28" fill="url(#g)"/>'
+        f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 48, 60)}'
+        f'<text x="144" y="84" class="body" font-size="15" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
+        f'<text x="144" y="124" class="display" font-size="32" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
+        f"{lines}"
+        f'{chips(680, 112, p["chips"], size=16)}'
+        f'<circle cx="1196" cy="92" r="30" fill="#fff" fill-opacity=".04" stroke="#fff" stroke-opacity=".12"/>'
+        f'<text x="1196" y="101" text-anchor="middle" class="body" font-size="24" fill="#fff" fill-opacity=".7">↗</text></g>'
     )
     return svg(W, H, f'{p["name"]}: {" ".join(p["lines"])}', body)
 
@@ -218,20 +261,21 @@ def card(p) -> str:
 # --------------------------------------------------------------------------
 
 
-def label(text: str) -> str:
-    W, H = 1280, 64
+def label(text: str, mobile: bool = False) -> str:
+    W, H, size = (720, 72, 22) if mobile else (1280, 64, 15)
+    t = text.upper()
     body = (
-        f'<text x="8" y="40" class="body" font-size="15" font-weight="500" letter-spacing="2.2" '
-        f'fill="#8B949E">{escape(text.upper())}</text>'
-        f'<line x1="{text_width(text.upper(), 15) + 2.2 * len(text) + 32:.0f}" y1="35" x2="1272" y2="35" stroke="#8B949E" stroke-opacity=".3"/>'
+        f'<text x="8" y="{H / 2 + size / 3:.0f}" class="body" font-size="{size}" font-weight="500" letter-spacing="2.2" '
+        f'fill="#8B949E">{escape(t)}</text>'
+        f'<line x1="{text_width(t, size) + 2.2 * len(t) + 28:.0f}" y1="{H / 2:.0f}" x2="{W - 8}" y2="{H / 2:.0f}" stroke="#8B949E" stroke-opacity=".3"/>'
     )
     return svg(W, H, text, body)
 
 
 def button(text: str, primary: bool) -> str:
     W, H = 300, 72
-    fill = '#fff' if primary else BG
-    color = BG if primary else '#fff'
+    fill = "#fff" if primary else BG
+    color = BG if primary else "#fff"
     body = (
         f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="{(H - 2) / 2}" fill="{fill}" '
         f'stroke="#fff" stroke-opacity="{1 if primary else .18}"/>'
@@ -240,12 +284,24 @@ def button(text: str, primary: bool) -> str:
     return svg(W, H, text, body)
 
 
-def quote() -> str:
-    W, H = 1280, 150
-    body = (
-        f'<text x="640" y="68" text-anchor="middle" class="display" font-size="30" font-weight="400" fill="#fff" fill-opacity=".38">'
-        f'“Curiosity is the Compass. <tspan fill-opacity="1" fill="#fff">Design is the Direction.</tspan>”</text>'
-        f'<text x="640" y="112" text-anchor="middle" class="body" font-size="16" fill="#fff" fill-opacity=".3">Rahul Salunke  ·  India</text>'
+def quote(mobile: bool = False) -> str:
+    if mobile:
+        W, H = 720, 200
+        q = (
+            '<text x="360" y="64" text-anchor="middle" class="display" font-size="36" fill="#fff" fill-opacity=".38">“Curiosity is the Compass.</text>'
+            '<text x="360" y="112" text-anchor="middle" class="display" font-size="36" fill="#fff">Design is the Direction.”</text>'
+        )
+        sig_y = 160
+    else:
+        W, H = 1280, 150
+        q = (
+            '<text x="640" y="68" text-anchor="middle" class="display" font-size="30" fill="#fff" fill-opacity=".38">'
+            '“Curiosity is the Compass. <tspan fill-opacity="1" fill="#fff">Design is the Direction.</tspan>”</text>'
+        )
+        sig_y = 112
+    body = q + (
+        f'<text x="{W / 2}" y="{sig_y}" text-anchor="middle" class="body" font-size="{20 if mobile else 16}" '
+        f'fill="#fff" fill-opacity=".3">Rahul Salunke  ·  India</text>'
     )
     return svg(W, H, "Curiosity is the Compass. Design is the Direction.", body)
 
@@ -261,13 +317,20 @@ def write(name: str, content: str) -> None:
     print(f"built assets/{name}  ({out.stat().st_size // 1024} KB)")
 
 
-(ROOT / "assets").mkdir(exist_ok=True)
+assets = ROOT / "assets"
+assets.mkdir(exist_ok=True)
+for old in assets.glob("*.svg"):  # start clean so renamed files don't linger
+    old.unlink()
 for src in sorted((ROOT / "src").glob("*.svg")):
     write(src.name, src.read_text().replace("{{FONTS}}", FONTS))
 write("experience.svg", experience())
-for p in PROJECTS:
-    write(f"card-{p['slug']}.svg", card(p))
+write("experience-m.svg", experience(mobile=True))
+for i, p in enumerate(PROJECTS):
+    write(f"project-{p['slug']}.svg", row(p, i))
+    write(f"project-{p['slug']}-m.svg", card(p))
 write("label-building.svg", label("Currently building"))
+write("label-building-m.svg", label("Currently building", mobile=True))
 write("btn-portfolio.svg", button("Portfolio", primary=True))
 write("btn-linkedin.svg", button("LinkedIn", primary=False))
 write("quote.svg", quote())
+write("quote-m.svg", quote(mobile=True))
