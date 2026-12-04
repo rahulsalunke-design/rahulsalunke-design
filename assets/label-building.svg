@@ -4,4 +4,4 @@
 .up{animation:up .8s cubic-bezier(.2,.7,.2,1) both}
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-</style><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#fff" fill-opacity=".07"/></pattern></defs><text x="8" y="37" class="body" font-size="15" font-weight="500" letter-spacing="2.2" fill="#8B949E">CURRENTLY BUILDING</text><line x1="225" y1="32" x2="1272" y2="32" stroke="#8B949E" stroke-opacity=".3"/></svg>
+</style><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#fff" fill-opacity=".07"/></pattern></defs><text x="64" y="37" class="body" font-size="15" font-weight="500" letter-spacing="2.2" fill="#8B949E">CURRENTLY BUILDING</text><line x1="285" y1="32" x2="1216" y2="32" stroke="#8B949E" stroke-opacity=".3"/></svg>

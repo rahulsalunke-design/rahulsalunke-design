@@ -126,11 +126,11 @@ def svg(w: int, h: int, title: str, body: str, extra_css: str = "") -> str:
     )
 
 
-def panel(w: int, h: int) -> str:
+def panel(w: int, h: int, r: float = 28) -> str:
     return (
-        f'<rect width="{w}" height="{h}" rx="28" fill="{BG}"/>'
-        f'<rect width="{w}" height="{h}" rx="28" fill="url(#dots)"/>'
-        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="27.5" fill="none" stroke="#fff" stroke-opacity=".08"/>'
+        f'<rect width="{w}" height="{h}" rx="{r}" fill="{BG}"/>'
+        f'<rect width="{w}" height="{h}" rx="{r}" fill="url(#dots)"/>'
+        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="{r - .5}" fill="none" stroke="#fff" stroke-opacity=".08"/>'
     )
 
 
@@ -213,46 +213,50 @@ def icon(p, x, y, scale: float = 1) -> str:
 
 
 def card(p) -> str:
-    """Phone version: a compact card."""
-    W, H = 640, 312
+    """Phone version: a compact card, inset 48px each side to line up with
+    the boxes in experience-m.svg."""
+    W, H, inset = 720, 312, 48
+    w = W - 2 * inset  # 624, the box width
     a = p["accent"]
-    name_size = 34 if len(p["name"]) < 16 else 30
+    name_size = 34 if len(p["name"]) < 16 else 26
     lines = "".join(
-        f'<text x="44" y="{186 + j * 30}" class="body" font-size="21" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
+        f'<text x="32" y="{186 + j * 30}" class="body" font-size="21" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
         for j, l in enumerate(p["lines"])
     )
     body = (
-        f"{glow(a, '100%')}{panel(W, H)}"
-        f'<rect width="{W}" height="{H}" rx="28" fill="url(#g)"/>'
-        f'<g class="up">{icon(p, 44, 40, 0.81)}'
-        f'<text x="152" y="64" class="body" font-size="15" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
-        f'<text x="152" y="{105 if name_size == 34 else 101}" class="display" font-size="{name_size if name_size == 34 else 26}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
-        f'<text x="596" y="76" text-anchor="end" class="body" font-size="26" fill="#fff" fill-opacity=".4">↗</text>'
-        f'<line x1="44" y1="138" x2="596" y2="138" stroke="#fff" stroke-opacity=".07"/>'
+        f"{glow(a, '100%')}<g transform=\"translate({inset} 0)\">{panel(w, H, 18)}"
+        f'<rect width="{w}" height="{H}" rx="18" fill="url(#g)"/>'
+        f'<g class="up">{icon(p, 32, 40, 0.81)}'
+        f'<text x="138" y="64" class="body" font-size="15" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
+        f'<text x="138" y="{105 if name_size == 34 else 101}" class="display" font-size="{name_size}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
+        f'<text x="{w - 32}" y="76" text-anchor="end" class="body" font-size="26" fill="#fff" fill-opacity=".4">↗</text>'
+        f'<line x1="32" y1="138" x2="{w - 32}" y2="138" stroke="#fff" stroke-opacity=".07"/>'
         f"{lines}"
-        f'{chips(44, 240, p["chips"], size=17)}</g>'
+        f'{chips(32, 240, p["chips"], size=17)}</g></g>'
     )
     return svg(W, H, f'{p["name"]}: {" ".join(p["lines"])}', body)
 
 
 def row(p, i: int) -> str:
-    """Desktop version: a slim full-width row."""
-    W, H = 1280, 136
+    """Desktop version: a slim row, inset 64px each side to line up with
+    the boxes in experience.svg."""
+    W, H, inset = 1280, 136, 64
+    w = W - 2 * inset  # 1152, the box width
     a = p["accent"]
     lines = "".join(
-        f'<text x="680" y="{52 + j * 25}" class="body" font-size="17" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
+        f'<text x="536" y="{52 + j * 25}" class="body" font-size="17" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
         for j, l in enumerate(p["lines"])
     )
     body = (
-        f"{glow(a, '0%')}{panel(W, H)}"
-        f'<rect width="{W}" height="{H}" rx="24" fill="url(#g)"/>'
-        f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 44, 42, 0.81)}'
-        f'<text x="124" y="62" class="body" font-size="13" font-weight="500" letter-spacing="1.6" fill="{a}">{escape(p["kind"].upper())}</text>'
-        f'<text x="124" y="92" class="display" font-size="25" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
+        f"{glow(a, '0%')}<g transform=\"translate({inset} 0)\">{panel(w, H, 18)}"
+        f'<rect width="{w}" height="{H}" rx="18" fill="url(#g)"/>'
+        f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 32, 42, 0.81)}'
+        f'<text x="104" y="62" class="body" font-size="13" font-weight="500" letter-spacing="1.6" fill="{a}">{escape(p["kind"].upper())}</text>'
+        f'<text x="104" y="92" class="display" font-size="25" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
         f"{lines}"
-        f'{chips(680, 88, p["chips"], size=13)}'
-        f'<circle cx="1210" cy="68" r="22" fill="#fff" fill-opacity=".04" stroke="#fff" stroke-opacity=".12"/>'
-        f'<text x="1210" y="75" text-anchor="middle" class="body" font-size="19" fill="#fff" fill-opacity=".7">↗</text></g>'
+        f'{chips(536, 88, p["chips"], size=13)}'
+        f'<circle cx="{w - 54}" cy="68" r="22" fill="#fff" fill-opacity=".04" stroke="#fff" stroke-opacity=".12"/>'
+        f'<text x="{w - 54}" y="75" text-anchor="middle" class="body" font-size="19" fill="#fff" fill-opacity=".7">↗</text></g></g>'
     )
     return svg(W, H, f'{p["name"]}: {" ".join(p["lines"])}', body)
 
@@ -263,12 +267,12 @@ def row(p, i: int) -> str:
 
 
 def label(text: str, mobile: bool = False) -> str:
-    W, H, size = (720, 72, 22) if mobile else (1280, 64, 15)
+    W, H, size, inset = (720, 72, 22, 48) if mobile else (1280, 64, 15, 64)
     t = text.upper()
     body = (
-        f'<text x="8" y="{H / 2 + size / 3:.0f}" class="body" font-size="{size}" font-weight="500" letter-spacing="2.2" '
+        f'<text x="{inset}" y="{H / 2 + size / 3:.0f}" class="body" font-size="{size}" font-weight="500" letter-spacing="2.2" '
         f'fill="#8B949E">{escape(t)}</text>'
-        f'<line x1="{text_width(t, size) + 2.2 * len(t) + 28:.0f}" y1="{H / 2:.0f}" x2="{W - 8}" y2="{H / 2:.0f}" stroke="#8B949E" stroke-opacity=".3"/>'
+        f'<line x1="{inset + text_width(t, size) + 2.2 * len(t) + 24:.0f}" y1="{H / 2:.0f}" x2="{W - inset}" y2="{H / 2:.0f}" stroke="#8B949E" stroke-opacity=".3"/>'
     )
     return svg(W, H, text, body)
 
