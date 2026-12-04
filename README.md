@@ -14,8 +14,8 @@
 
 <a href="https://rahulsalunke.in">
   <picture>
-    <source media="(max-width: 767px)" srcset="./assets/experience-m.svg" />
-    <img src="./assets/experience.svg" width="100%" alt="Where I've designed: Oracle NetSuite (UX Designer II, 2023–2026) and Capillary Technologies (Product Design Intern, 2023). Case studies on rahulsalunke.in." />
+    <source media="(max-width: 767px)" srcset="./assets/timeline-m.svg" />
+    <img src="./assets/timeline.svg" width="100%" alt="Previously associated with: MIT Institute of Design (M.Des, User Experience, 2021–2023), Capillary Technologies (Product Design Intern, 2023), Oracle NetSuite (UX Designer II, 2023–2026). Case studies on rahulsalunke.in." />
   </picture>
 </a>
 

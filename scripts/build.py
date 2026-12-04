@@ -6,7 +6,7 @@
 - src/*.svg are hand-made templates (the hero). Their {{FONTS}} placeholder is
   replaced with the brand fonts, embedded as base64: GitHub shows SVGs as
   images, and images can't load web fonts.
-- The experience strip and the project cards are generated from the data
+- The timeline, projects and tool stack are generated from the data
   below. To change a project, edit PROJECTS and rebuild.
 
 Everything is written to assets/.
@@ -21,19 +21,13 @@ ROOT = Path(__file__).resolve().parent.parent
 # Content
 # --------------------------------------------------------------------------
 
-EXPERIENCE = [
-    {
-        "company": "Oracle NetSuite",
-        "meta": "UX Designer II  ·  2023 – 2026",
-        "lines": ["Setup, integration and migration workflows", "for enterprise finance and supply chain."],
-        "chips": ["Enterprise ERP", "Integrations", "0 → 1"],
-    },
-    {
-        "company": "Capillary Technologies",
-        "meta": "Product Design Intern  ·  2023",
-        "lines": ["Request management redesign for a retail", "CRM and loyalty platform."],
-        "chips": ["CRM", "Ticketing", "Design system"],
-    },
+# "Previously associated with" timeline, oldest first.
+# logo: "mitid" (redrawn vector), "oracle" (icons/oracle.svg), or "capillary"
+# (icons/capillary.png if present, otherwise a text placeholder).
+ASSOCIATIONS = [
+    {"name": "MIT Institute of Design", "role": "M.Des, User Experience", "years": "2021 – 2023", "kind": "Education", "logo": "mitid"},
+    {"name": "Capillary Technologies", "role": "Product Design Intern", "years": "2023", "kind": "Work", "logo": "capillary"},
+    {"name": "Oracle NetSuite", "role": "UX Designer II", "years": "2023 – 2026", "kind": "Work", "logo": "oracle"},
 ]
 
 # icon: one of "moon", "tabs", "book"
@@ -149,47 +143,94 @@ def panel(w: int, h: int, r: float = 28) -> str:
 
 
 # --------------------------------------------------------------------------
-# Experience strip
-#   Desktop: two panels side by side (1280 wide).
-#   Phone:   panels stacked (720 wide), so the text stays readable.
+# Previously associated with (timeline)
+#   Desktop: logos on a horizontal dotted line, oldest to newest.
+#   Phone:   a vertical line with one stop per row.
 # --------------------------------------------------------------------------
 
+WORK_COLOR, EDU_COLOR = "#4DB2FF", "#C792EA"
 
-def experience(mobile: bool = False) -> str:
-    W = 720 if mobile else 1280
-    pad = 48 if mobile else 64
-    gap = 24 if mobile else 32
-    col_w = W - 2 * pad if mobile else (W - 2 * pad - gap) / 2
-    ph = 250  # panel height
-    top = 108
-    H = top + (2 * ph + gap if mobile else ph) + pad - 8
-    parts = [panel(W, H)]
-    head_size = 20 if mobile else 15
-    parts.append(
-        f'<text x="{pad}" y="72" class="body up" font-size="{head_size}" font-weight="500" letter-spacing="2.2" '
-        'fill="#fff" fill-opacity=".45">WHERE I’VE DESIGNED</text>'
-        f'<text x="{W - pad}" y="72" text-anchor="end" class="body up" font-size="{head_size + 1}" fill="#4DB2FF">'
-        f'{"Case studies ↗" if mobile else "Case studies on rahulsalunke.in  ↗"}</text>'
+
+def org_logo(o, x: float, cy: float, h: float, anchor: str = "middle") -> str:
+    """Logo about h tall, vertically centred on cy. anchor: middle (x = centre) or start (x = left)."""
+    kind = o["logo"]
+    if kind == "oracle":
+        # The Devicon wordmark sits in a 128 box; the letters span about y 55..73.
+        w = h * 128 / 18 * 0.96
+        left = x - w / 2 if anchor == "middle" else x
+        inner = (ROOT / "icons" / "oracle.svg").read_text()
+        inner = inner.replace("<svg ", f'<svg x="{left:.1f}" y="{cy - h / 2:.1f}" width="{w:.1f}" height="{h:.1f}" preserveAspectRatio="xMidYMid meet" ', 1)
+        return inner.replace('viewBox="0 0 128 128"', 'viewBox="2 55 124 18"', 1)
+    if kind == "mitid":
+        # MIT ID mark: orange rounded square with a square window and a dot, plus the name.
+        m = h * 1.4  # mark size
+        tw = text_width("MIT INSTITUTE", h * 0.6) + m * 0.3 + m
+        left = x - tw / 2 if anchor == "middle" else x
+        top = cy - m / 2
+        s = m / 100
+        mark = (
+            f'<g transform="translate({left:.1f} {top:.1f}) scale({s:.4f})">'
+            '<path fill-rule="evenodd" fill="#F2A71E" d="M18 0H82A18 18 0 0 1 100 18V82A18 18 0 0 1 82 100H18A18 18 0 0 1 0 82V18A18 18 0 0 1 18 0Z'
+            'M34 26H74A8 8 0 0 1 82 34V74A8 8 0 0 1 74 82H34A8 8 0 0 1 26 74V34A8 8 0 0 1 34 26Z'
+            'M14.5 14.5m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z"/></g>'
+        )
+        tx = left + m * 1.3
+        fs = h * 0.6
+        return mark + (
+            f'<text x="{tx:.1f}" y="{cy - fs * 0.12:.1f}" class="body" font-size="{fs:.1f}" font-weight="500" letter-spacing=".5" fill="#fff">MIT INSTITUTE</text>'
+            f'<text x="{tx:.1f}" y="{cy + fs * 0.98:.1f}" class="body" font-size="{fs:.1f}" font-weight="500" letter-spacing=".5" fill="#fff">OF DESIGN</text>'
+        )
+    # capillary
+    png = ROOT / "icons" / "capillary.png"
+    if png.exists():
+        w = h * 1.35 * 300 / 65  # file is 300 x 65
+        left = x - w / 2 if anchor == "middle" else x
+        data = base64.b64encode(png.read_bytes()).decode()
+        return f'<image x="{left:.1f}" y="{cy - h * 0.675:.1f}" width="{w:.1f}" height="{h * 1.35:.1f}" href="data:image/png;base64,{data}"/>'
+    return (
+        f'<text x="{x:.1f}" y="{cy + h * 0.36:.1f}" text-anchor="{anchor}" class="display" font-size="{h * 1.05:.0f}" '
+        f'font-weight="700" fill="#fff">capillary</text>'
     )
-    s = 1.12 if mobile else 1  # text scale on phones
-    for i, job in enumerate(EXPERIENCE):
-        x = pad if mobile else pad + i * (col_w + gap)
-        y = top + i * (ph + gap) if mobile else top
-        delay = f"animation-delay:{0.15 + i * 0.15:.2f}s"
-        lines = "".join(
-            f'<text x="{x + 32}" y="{y + 132 + j * 30}" class="body" font-size="{18 * s:.0f}" fill="#fff" fill-opacity=".62">{escape(l)}</text>'
-            for j, l in enumerate(job["lines"])
-        )
+
+
+def timeline(mobile: bool = False) -> str:
+    title = "Previously associated with: " + "; ".join(f'{o["name"]}, {o["role"]}, {o["years"]}' for o in ASSOCIATIONS)
+    parts = []
+    if not mobile:
+        W, H, pad, gap = 1280, 330, 64, 24
+        cw = (W - 2 * pad - 2 * gap) / 3
+        y = 196
+        parts += [panel(W, H),
+                  f'<text x="{pad}" y="72" class="body up" font-size="15" font-weight="500" letter-spacing="2.2" fill="#fff" fill-opacity=".45">PREVIOUSLY ASSOCIATED WITH</text>',
+                  f'<text x="{W - pad}" y="72" text-anchor="end" class="body up" font-size="16" fill="#4DB2FF">Case studies on rahulsalunke.in  ↗</text>',
+                  f'<line x1="{pad}" y1="{y}" x2="{W - pad}" y2="{y}" stroke="#fff" stroke-opacity=".12" stroke-dasharray="4 6"/>']
+        for i, o in enumerate(ASSOCIATIONS):
+            cx = pad + cw / 2 + i * (cw + gap)
+            c = WORK_COLOR if o["kind"] == "Work" else EDU_COLOR
+            parts.append(
+                f'<g class="up" style="animation-delay:{i * .15:.2f}s">{org_logo(o, cx, 140, 30)}'
+                f'<circle cx="{cx:.1f}" cy="{y}" r="7" fill="{BG}" stroke="{c}" stroke-width="2.5"/>'
+                f'<text x="{cx:.1f}" y="{y + 44}" text-anchor="middle" class="body" font-size="17" font-weight="500" fill="#fff" fill-opacity=".85">{escape(o["role"])}</text>'
+                f'<text x="{cx:.1f}" y="{y + 72}" text-anchor="middle" class="body" font-size="15" fill="#fff" fill-opacity=".45">{o["years"]}  ·  {o["kind"]}</text></g>'
+            )
+        return svg(W, H, title, "".join(parts))
+    W, pad, step, top = 720, 48, 150, 128
+    H = top + step * len(ASSOCIATIONS) - 30 + pad
+    lx = pad + 10
+    parts += [panel(W, H),
+              f'<text x="{pad}" y="72" class="body up" font-size="20" font-weight="500" letter-spacing="2.2" fill="#fff" fill-opacity=".45">PREVIOUSLY ASSOCIATED WITH</text>',
+              f'<line x1="{lx}" y1="{top + 10}" x2="{lx}" y2="{top + step * (len(ASSOCIATIONS) - 1) + 10}" stroke="#fff" stroke-opacity=".14" stroke-dasharray="4 6"/>']
+    for i, o in enumerate(ASSOCIATIONS):
+        y = top + i * step
+        c = WORK_COLOR if o["kind"] == "Work" else EDU_COLOR
         parts.append(
-            f'<g class="up" style="{delay}">'
-            f'<rect x="{x}" y="{y}" width="{col_w}" height="{ph}" rx="18" fill="#fff" fill-opacity=".025" stroke="#fff" stroke-opacity=".08"/>'
-            f'<circle cx="{x + 39}" cy="{y + 44}" r="6" fill="none" stroke="#4DB2FF" stroke-width="2"/>'
-            f'<text x="{x + 56}" y="{y + 55}" class="display" font-size="{30 * s:.0f}" font-weight="500" fill="#fff">{escape(job["company"])}</text>'
-            f'<text x="{x + 32}" y="{y + 90}" class="body" font-size="{16 * s:.0f}" fill="#fff" fill-opacity=".42">{escape(job["meta"])}</text>'
-            f"{lines}"
-            f"{chips(x + 32, y + 188, job['chips'], size=round(15 * s))}</g>"
+            f'<g class="up" style="animation-delay:{i * .15:.2f}s">'
+            f'<circle cx="{lx}" cy="{y + 10}" r="8" fill="{BG}" stroke="{c}" stroke-width="3"/>'
+            f'{org_logo(o, lx + 40, y + 10, 30, anchor="start")}'
+            f'<text x="{lx + 40}" y="{y + 64}" class="body" font-size="21" font-weight="500" fill="#fff" fill-opacity=".85">{escape(o["role"])}</text>'
+            f'<text x="{lx + 40}" y="{y + 94}" class="body" font-size="18" fill="#fff" fill-opacity=".45">{o["years"]}  ·  {o["kind"]}</text></g>'
         )
-    return svg(W, H, "Where I've designed: Oracle NetSuite and Capillary Technologies", "".join(parts))
+    return svg(W, H, title, "".join(parts))
 
 
 # --------------------------------------------------------------------------
@@ -411,8 +452,8 @@ for old in assets.glob("*.svg"):  # start clean so renamed files don't linger
     old.unlink()
 for src in sorted((ROOT / "src").glob("*.svg")):
     write(src.name, src.read_text().replace("{{FONTS}}", FONTS))
-write("experience.svg", experience())
-write("experience-m.svg", experience(mobile=True))
+write("timeline.svg", timeline())
+write("timeline-m.svg", timeline(mobile=True))
 write("projects.svg", projects())
 write("projects-m.svg", projects(mobile=True))
 write("tools.svg", tools())
