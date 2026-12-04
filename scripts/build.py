@@ -43,7 +43,7 @@ PROJECTS = [
     },
     {
         "slug": "tab-debt",
-        "name": "Tab Debt",
+        "name": "Tabber",
         "kind": "Chrome extension",
         "lines": ["Take stock of your open tabs and", "clear out the stale ones."],
         "chips": ["JavaScript", "Chrome API"],

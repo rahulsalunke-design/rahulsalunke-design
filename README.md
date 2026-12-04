@@ -29,7 +29,7 @@
 <a href="https://github.com/rahulsalunke-design?tab=repositories">
   <picture>
     <source media="(max-width: 767px)" srcset="./assets/projects-m.svg" />
-    <img src="./assets/projects.svg" width="100%" alt="Currently building: Otium, a calm macOS menu bar app for healthy work breaks; Tab Debt, a Chrome extension to clear out stale tabs; Forward-Deployed Designer, hands-on HTML guides to AI, design and coding tools." />
+    <img src="./assets/projects.svg" width="100%" alt="Currently building: Otium, a calm macOS menu bar app for healthy work breaks; Tabber, a Chrome extension to clear out stale tabs; Forward-Deployed Designer, hands-on HTML guides to AI, design and coding tools." />
   </picture>
 </a>
 
