@@ -30,34 +30,37 @@ ASSOCIATIONS = [
     {"name": "Oracle NetSuite", "role": "UX Designer II", "years": "2023 – 2026", "kind": "Work", "logo": "oracle"},
 ]
 
-# icon: one of "moon", "tabs", "book"
+# icon: one of "moon", "tabs", "book", "peak". status: small pill, top right.
 PROJECTS = [
     {
         "slug": "otium",
         "name": "Otium",
         "kind": "macOS app",
+        "status": "Beta v2.2 available",  # update with each Otium release
         "lines": ["A calm menu bar app for healthy", "work breaks and wellness reminders."],
         "chips": ["Electron", "React", "TypeScript"],
         "accent": "#6FD3A8",
         "icon": "moon",
     },
     {
-        "slug": "tab-debt",
+        "slug": "tabber",
         "name": "Tabber",
         "kind": "Chrome extension",
+        "status": "WIP",
         "lines": ["Take stock of your open tabs and", "clear out the stale ones."],
         "chips": ["JavaScript", "Chrome API"],
         "accent": "#F5B544",
         "icon": "tabs",
     },
     {
-        "slug": "forward-deployed-designer",
-        "name": "Forward-Deployed Designer",
-        "kind": "Tutorials",
-        "lines": ["Hands-on HTML guides to AI, design", "and coding tools, made with Claude."],
-        "chips": ["Claude Code", "Figma", "HTML"],
+        "slug": "digital-experience-realm",
+        "name": "Digital Experience Realm",
+        "kind": "Web experience",
+        "status": "WIP",
+        "lines": ["First-person views of places few", "people ever see, like Everest at dawn."],
+        "chips": ["Paper", "Claude Code", "Antigravity"],
         "accent": "#4DB2FF",
-        "icon": "book",
+        "icon": "peak",
     },
 ]
 
@@ -66,7 +69,7 @@ PROJECTS = [
 # "color" fills single-colour logos; None keeps the logo's own colours.
 TOOLS = [
     {"name": "Figma", "icon": "figma.svg", "color": None},
-    {"name": "Paper", "icon": "paper.svg", "color": None, "hidden": True},  # show later: delete "hidden"
+    {"name": "Paper", "icon": "paper.svg", "color": None},
     {"name": "Claude Code", "icon": "claude.svg", "color": "#D97757"},
     {"name": "OpenAI Codex", "icon": "openai.svg", "color": "#FFFFFF"},
     {"name": "VS Code", "icon": "vscode.svg", "color": None},
@@ -275,6 +278,9 @@ ICONS = {
     "tabs": '<rect x="14" y="26" width="36" height="22" rx="4" fill="none" stroke="{a}" stroke-width="2.5"/>'
             '<path d="M18 26v-5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5" fill="none" stroke="{a}" stroke-width="2.5"/>'
             '<path d="M34 21h9a3 3 0 0 1 3 3v2" fill="none" stroke="{a}" stroke-width="2.5" stroke-opacity=".5"/>',
+    # a mountain with the sun rising behind it
+    "peak": '<path d="M12 47L27 25L36 38L41 31L52 47Z" fill="none" stroke="{a}" stroke-width="2.5" stroke-linejoin="round"/>'
+            '<circle cx="43" cy="20" r="4.5" fill="none" stroke="{a}" stroke-width="2.5"/>',
     # an open book
     "book": '<path d="M32 22c-5-4-11-5-17-4v26c6-1 12 0 17 4 5-4 11-5 17-4V18c-6-1-12 0-17 4z" fill="none" stroke="{a}" stroke-width="2.5" stroke-linejoin="round"/>'
             '<path d="M32 22v26" stroke="{a}" stroke-width="2.5"/>',
@@ -296,6 +302,17 @@ def icon(p, x, y, scale: float = 1) -> str:
     )
 
 
+def status_pill(right: float, cy: float, text: str, a: str, size: int) -> str:
+    """Status label in the card's accent colour, right edge at `right`."""
+    w, h = text_width(text, size) + 24, size + 15
+    return (
+        f'<rect x="{right - w:.1f}" y="{cy - h / 2:.1f}" width="{w:.1f}" height="{h}" rx="{h / 2}" '
+        f'fill="{a}" fill-opacity=".12" stroke="{a}" stroke-opacity=".4"/>'
+        f'<text x="{right - w / 2:.1f}" y="{cy + size * 0.355:.1f}" text-anchor="middle" class="body" '
+        f'font-size="{size}" font-weight="500" fill="{a}">{escape(text)}</text>'
+    )
+
+
 def card_phone(p, i: int, w: int) -> tuple[str, int]:
     """One stacked card for the phone image. Returns (svg, height)."""
     H = 312
@@ -311,7 +328,7 @@ def card_phone(p, i: int, w: int) -> tuple[str, int]:
         f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 32, 40, 0.81)}'
         f'<text x="138" y="64" class="body" font-size="15" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
         f'<text x="138" y="{101 if long_name else 105}" class="display" font-size="{26 if long_name else 34}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
-        f'<text x="{w - 32}" y="76" text-anchor="end" class="body" font-size="26" fill="#fff" fill-opacity=".4">↗</text>'
+        f'{status_pill(w - 32, 58, p["status"], a, 16)}'
         f'<line x1="32" y1="138" x2="{w - 32}" y2="138" stroke="#fff" stroke-opacity=".07"/>'
         f"{lines}"
         f'{chips(32, 240, p["chips"], size=17)}</g>'
@@ -331,7 +348,7 @@ def card_desktop(p, i: int, w: float) -> tuple[str, int]:
         f"<defs>{glow(f'g{i}', a, '100%')}</defs>{panel(w, H, 18)}"
         f'<rect width="{w}" height="{H}" rx="18" fill="url(#g{i})"/>'
         f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 28, 28, 0.75)}'
-        f'<text x="{w - 28:.0f}" y="56" text-anchor="end" class="body" font-size="22" fill="#fff" fill-opacity=".4">↗</text>'
+        f'{status_pill(w - 28, 52, p["status"], a, 13)}'
         f'<text x="28" y="124" class="body" font-size="13" font-weight="500" letter-spacing="1.6" fill="{a}">{escape(p["kind"].upper())}</text>'
         f'<text x="28" y="156" class="display" font-size="{name_size}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
         f"{lines}"
@@ -342,7 +359,7 @@ def card_desktop(p, i: int, w: float) -> tuple[str, int]:
 def projects(mobile: bool = False) -> str:
     """All projects in one image, with boxes lined up with the experience boxes.
     Desktop: three cards side by side. Phone: cards stacked."""
-    title = "Currently building: " + "; ".join(f'{p["name"]}: {" ".join(p["lines"])}' for p in PROJECTS)
+    title = "Currently building: " + "; ".join(f'{p["name"]} ({p["status"]}): {" ".join(p["lines"])}' for p in PROJECTS)
     if mobile:
         W, inset, gap = 720, 48, 16
         w = W - 2 * inset
