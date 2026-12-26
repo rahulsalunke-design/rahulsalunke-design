@@ -1,6 +1,6 @@
 """Builds the profile card into assets/: card-<dark|light>-<d|m>.svg (d = desktop, m = phone).
 Run: python3 scripts/build.py"""
-import random, re, sys
+import random, re
 from pathlib import Path
 from system import *
 from parts import *
@@ -50,23 +50,23 @@ def back_realm(k, W):
 
 NAV = [("Otium", "Otium", 93), ("Tabber", "Tabber", 100), ("Digital Experience Realm", "Realm", 225)]
 MADE = [[], ["claude", "vscode"], ["claude", "vscode"], ["claude", "paper", "antigravity"]]      # tools used on each project
-def card(th, m, native):
+def card(th, m):
     """Reading order: who or what, then the demo with its settings beside it, then past work."""
-    P = COLOR[th]; ch = ((422 if native else 364) if m else (493 if native else 468)); W, H = (400, ch + 620) if m else (846, ch + 170)   # ch = height of the coloured scene
+    P = COLOR[th]; ch = 422 if m else 493; W, H = (400, ch + 256 + 176 + STORY_H[1]) if m else (846, ch + STORY_H[0] + 88)   # ch = height of the coloured scene
     left = 10 if m else 32; oy = 134 if m else 176; k = 1 if m else 1.2      # demo position and scale
-    ox = left; dw, dh = (380 if m else 456), (274 if m else 284) if native else 216 * k
+    ox = left; dw, dh = (380 if m else 456), 274 if m else 284
     kp = .94 if m else .98; dark = th == "dark"
     panels = [(0, ch, 400, 0)] * 4 if m else [(508, 40, 306, 106)] + [(508, oy, 306, dh)] * 3
     q = [24] * 4 if m else [528] * 4; sw = 352 if m else 266
     sy = [ch + 62] * 4 if m else [90] + [oy + 54] * 3; fr = [1, 2 / 3, 1, 1]
-    nav, x = [], 14 if m else 28
-    for full, short, w in NAV: w = 124 if m else w; nav.append((x, 14 if m else 18, w)); x += w
-    e = (ch - 364) / 2; pk, gap0, py = (.29, 13, 226 + e) if m else (.648, 21.6, ch - 180); pw, ph = 380 * pk, 216 * pk; tx = 20 if m else 32
-    pick = lambda i: (tx + pw * .6, py + ph * .6) if i == 1 else (nav[i - 1][0] + nav[i - 1][2] * .7, nav[i - 1][1] + 20)   # Otium opens from its preview
+    nav, x = [], 14 if m else (W - sum(n[2] for n in NAV)) / 2
+    for full, short, w in NAV: w = 124 if m else w; nav.append((x, 14 if m else 22, w)); x += w
+    e = (ch - 364) / 2; tw0, gap0, pad = (114, 9, 6) if m else (246, 22, 9); pk = (tw0 - pad * 2) / 380; pw, ph = 380 * pk, 216 * pk; py = 214 + e if m else ch - 204; tx = 20 if m else 32
+    pick = lambda i: (tx + tw0 * .6, py + ph * .6) if i == 1 else (nav[i - 1][0] + nav[i - 1][2] * .7, nav[i - 1][1] + 20)   # Otium opens from its preview
     knob = lambda i, f: (q[i] + sw * f + 2, sy[i] + 2)
-    if native: art1, i1 = mac(dw, dh, kp, otium(OTIUM[th]), dark, m); art2, i2, tw = chrome(dw, dh, kp, tabber(TABBER[th]), dark, m); spot = {1: i1, 2: i2}
-    btn = (ox + dw - 380 * kp - 8 + 96 * kp, oy + 68 + 192 * kp) if native else (ox + 96 * k, oy + 192 * k)
-    w8 = [0, 1.25, 1.25, 0] if native else [0] * 4; g0 = [.2] + [S[i] + .3 + w8[i] + MOTION["move"] for i in (1, 2, 3)]; g1 = [g + MOTION["drag"] for g in g0]; click = g1[2] + 1.3; G = lambda i: g0[i] + .15
+    art1, i1 = mac(dw, dh, kp, otium(OTIUM[th]), dark, m); art2, i2, tw = chrome(dw, dh, kp, tabber(TABBER[th]), dark, m); spot = {1: i1, 2: i2}
+    btn = (ox + dw - 380 * kp - 8 + 96 * kp, oy + 68 + 192 * kp)
+    w8 = [0, 1.25, 1.25, 0]; g0 = [.2] + [S[i] + .3 + w8[i] + MOTION["move"] for i in (1, 2, 3)]; g1 = [g + MOTION["drag"] for g in g0]; click = g1[2] + 1.3; G = lambda i: g0[i] + .15
     css = "".join(show(f"sc{i}", S[i], S[i + 1], int(i == 0)) for i in range(4)); cu = [(0, at(*knob(0, 0)))]
     for i in range(4):
         cu += ([(S[i] + .3, at(*pick(i)))] if i else []) + ([(S[i] + .85, at(ox + spot[i][0], oy + spot[i][1])), (S[i] + 1.5, at(ox + spot[i][0], oy + spot[i][1]))] if w8[i] else []) + [(g0[i], at(*knob(i, 0))), (G(i), at(*knob(i, 0))), (g1[i], at(*knob(i, fr[i]))), (g1[i] + .5, at(*knob(i, fr[i])))]
@@ -86,46 +86,49 @@ def card(th, m, native):
     gone = "opacity:0;transform:translateX(-14px)"; css += K("gone", [(0, "opacity:1;transform:none"), (click + .1, "opacity:1;transform:none"), (click + .35, gone), (D, gone)], "opacity:0;") + K("up", [(0, at(0, 0)), (click + .3, at(0, 0)), (click + .75, at(0, -78)), (D, at(0, -78))], at(0, -78) + ";")
     fall = "opacity:0;transform:translateY(120px) rotate(8deg)"; css += K("fall", [(0, "opacity:1;transform:none"), (click + .1, "opacity:1;transform:none"), (click + .8, fall), (D, fall)], "", "cubic-bezier(.5,0,.75,.4)")
     css += two("dawn", 3, op(0), op(1)) + two("stars", 3, op(1), op(.25)) + two("dark", 3, op(.62), op(0), "opacity:0;") + two("sun", 3, at(0, 34), at(0, 0))
-    css += show("nv", S[1], D)
-    for i in (1, 2) if native else ():           # the app opens from its icon
+    css += "@keyframes fl{50%{transform:translateY(-4px)}}.fl{animation:fl 5s ease-in-out infinite}" + show("nv", S[1], D)
+    for i in (1, 2):           # the app opens from its icon
         o0, a0, z0 = S[i] + .95, "opacity:0;transform:translateY(-6px) scale(.95)", "opacity:1;transform:none"
         css += K(f"pop{i}", [(0, a0), (o0, a0), (o0 + .22, z0), (D, z0)], "", "cubic-bezier(.2,.8,.2,1)") + K(f"on{i}", [(0, op(0)), (o0 - .05, op(0)), (o0, op(1)), (D, op(1))])
-    if native: css += K("strip", [(0, at(0, 0)), (click + .3, at(0, 0)), (click + .75, at(-3 * tw, 0)), (D, at(-3 * tw, 0))], at(-3 * tw, 0) + ";")
+    css += K("strip", [(0, at(0, 0)), (click + .3, at(0, 0)), (click + .75, at(-3 * tw, 0)), (D, at(-3 * tw, 0))], at(-3 * tw, 0) + ";")
     css += "text{font-family:'SG',system-ui,sans-serif;font-variant-numeric:tabular-nums}.sys text{font-family:inherit}.d{font-kerning:none}"
 
     ink = lambda n: SCENE[n]["ink"]
     shadow = lambda X, Y, w, h, o=.28: f'<rect x="{X}" y="{Y + 8}" width="{w}" height="{h}" rx="12" fill="#000" opacity="{o}" filter="url(#sh)"/>'
     def head(name, line, c):          # every project opens with its name and one line
         return f'<text x="{tx}" y="{92 if m else 118}" font-size="{27 if m else 40}" fill="{c}" font-weight="700" class="d">{name}</text>' + t(tx + 1, 117 if m else 148, line, "body", c)
-    demo = lambda art, n: shadow(ox, oy, dw, dh) + (f'<g transform="translate({ox} {oy})">{(art1, art2)[n]}</g>' if native else f'<g transform="translate({ox} {oy}) scale({k})">{art}</g>')
+    demo = lambda art: shadow(ox, oy, dw, dh) + f'<g transform="translate({ox} {oy})">{art}</g>'
     # who
     fs, y1, y2 = (70, 84 + e, 150 + e) if m else (96, 122, 210)
     sc0 = back_name(W, ch, tx, y1, y2, fs, m) + "".join(f'<text x="{tx}" y="{y}" font-size="{fs}" fill="{ink("name")}" font-weight="700" class="d wt">{w}</text>' for w, y in (("Rahul", y1), ("Salunke", y2)))
     sc0 += t(tx + 2, 188 + e if m else 252, "UX designer who builds. Open to roles." if m else "UX designer who builds the thing too. Open to UX and product design roles.", "body", ink("name"))
     for i, (kind, n, st) in enumerate((("otium", "Otium", "Out now"), ("tabber", "Tabber", "WIP"), ("realm", "Realm" if m else "Digital Experience Realm", "WIP"))):
-        X = tx + i * (pw + gap0); sc0 += shadow(X, py, pw, ph, .3) + f'<g transform="translate({X:.1f} {py}) scale({pk})">{still(kind, th)}</g>'
-        sc0 += t(f"{X + 2:.1f}", py + ph + (20 if m else 23), n, "title", ink("name")) + (t(f"{X + 2:.1f}", py + ph + 37, st, "caption", ink("name"), w=500) if m else t(f"{X + pw - 2:.1f}", py + ph + 23, st, "caption", ink("name"), "end", w=500))
+        X = tx + i * (tw0 + gap0); X0 = X + pad
+        sc0 += f'<g class="fl" style="animation-delay:-{i * 1.3:.1f}s">' + glass(X, py, tw0, ph + pad * 2 + (40 if m else 30), 14) + f'<g transform="translate({X0:.1f} {py + pad}) scale({pk:.4f})">{still(kind, th)}</g>'
+        yb = py + pad + ph; sc0 += t(f"{X0 + 2:.1f}", yb + (18 if m else 25), n, "title", "#fff") + (t(f"{X0 + 2:.1f}", yb + 35, st, "caption", "#fff", w=500) if m else t(f"{X0 + pw - 2:.1f}", yb + 25, st, "caption", "#fff", "end", w=500)) + "</g>"
     # projects
-    sc1 = bo + head("Otium", "Pomodoro for your body." if m else "Pomodoro for your body: stand, sip and look away, each on its own clock.", ink("otium")) + demo(otium(OTIUM[th]), 0)
+    sc1 = bo + head("Otium", "Pomodoro for your body." if m else "Pomodoro for your body: stand, sip and look away, each on its own clock.", ink("otium")) + demo(art1)
     veil = f'<rect width="{W}" height="{oy + 30}" fill="url(#veil)"/>'
-    sc2 = back_tabber(W, ch, 32 if m else 77) + veil + head("Tabber", "Find the tabs gathering dust, then clear them." if m else "Find the tabs gathering dust, then clear them out in one go.", ink("tabber")) + demo(tabber(TABBER[th]), 1)
+    sc2 = back_tabber(W, ch, 32 if m else 77) + veil + head("Tabber", "Find the tabs gathering dust, then clear them." if m else "Find the tabs gathering dust, then clear them out in one go.", ink("tabber")) + demo(art2)
     sc3 = back_realm(max(1.7 if m else 2.3, ch / 216), W) + head("Digital Experience Realm", "Everest, Antarctica, Point Nemo." if m else "Everest, Antarctica, Point Nemo. Go there, look around, stay a while.", "#ffffff")
 
     bg = SCENE["tabber"]["bg"]
-    b = (f'<defs>{logos(P)}<clipPath id="card"><rect width="{W}" height="{H}" rx="12"/></clipPath><clipPath id="cv"><rect width="{W}" height="{ch}"/></clipPath><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="12"/></filter>'
+    b = (f'<defs>{logos(P)}{GLASS}<clipPath id="card"><rect width="{W}" height="{H}" rx="12"/></clipPath><clipPath id="cv"><rect width="{W}" height="{ch}"/></clipPath><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="12"/></filter>'
          f'<linearGradient id="veil" x2="0" y2="1"><stop offset=".78" stop-color="{bg}"/><stop offset="1" stop-color="{bg}" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#card)">')
     b += '<g clip-path="url(#cv)">' + "".join(f'<g class="sc{i}">{s}</g>' for i, s in enumerate((sc0, sc1, sc2, sc3))) + "</g>"
     b += f'<rect y="{ch}" width="{W}" height="{H - ch}" fill="{P["surface"]}"/>'
     panel = lambda X, Y, w, h: shadow(X, Y, w, h, .22) + rect(X + .5, Y + .5, w - 1, h - 1, 12, P["surface"], P["border"])
     # navigation: projects only, once the first scene hands over
-    b += '<g class="nv">' + (panel(10, 10, 380, 40) if m else panel(24, 14, sum(n[2] for n in NAV) + 8, 44))
-    chips = [("#2f5145", "eye"), ("#1c4fb8", "list"), ("#513d68", None)]
-    for i, ((X, Y, w), n) in enumerate(zip(nav, NAV)):
-        b += f'<g class="sc{i + 1}">{rect(X, Y, w, 32 if m else 36, 8, P["selected"])}</g>'
-        if m: b += t(X + w / 2, Y + 21, n[1], "label", P["text"], "middle"); continue
-        c, ic = chips[i]; b += rect(X + 8, Y + 7, 22, 22, 6, c)
-        b += icon(ic, X + 12.5, Y + 11.5, 13, "#fff", 2.2) if ic else f'<path d="M{X + 11} {Y + 24.5}l5-8 3 4 3-3 5 7z" fill="#f0bd86"/>'
-        b += t(X + 38, Y + 23, n[0], "label", P["text"])
+    b += '<g class="nv">'; nh = 32 if m else 36
+    b += glass(nav[0][0] - 4, nav[0][1] - 4, nav[-1][0] + nav[-1][2] - nav[0][0] + 8, nh + 8, 14)
+    def item(i, c):
+        X, Y, w = nav[i]
+        if m: return t(X + w / 2, Y + 21, NAV[i][1], "label", c, "middle")
+        col, ic = [("#2f5145", "eye"), ("#1c4fb8", "list"), ("#513d68", None)][i]
+        mark = icon(ic, X + 12.5, Y + 11.5, 13, "#fff", 2.2) if ic else f'<path d="M{X + 11} {Y + 24.5}l5-8 3 4 3-3 5 7z" fill="#f0bd86"/>'
+        return rect(X + 8, Y + 7, 22, 22, 6, col, "#ffffff", 'stroke-opacity=".3"') + mark + t(X + 38, Y + 23, NAV[i][0], "label", c)
+    for i, (X, Y, w) in enumerate(nav):
+        b += item(i, "#fff") + f'<g class="sc{i + 1}">{rect(X, Y, w, nh, 11, "#fff")}{item(i, "#1f2328")}</g>'
     b += "</g>"
     # settings, right beside the thing they change
     about = [("Font", "Space Grotesk"), ("Does", "Design, code"), ("Based in", "India")] if m else []
@@ -139,26 +142,17 @@ def card(th, m, native):
         cy = my + 3 * gap; b += t(q[i], cy, "Made with", "caption", P["muted"]) if MADE[i] else ""
         for n, (ox_, oy_) in zip(MADE[i], ((0, 0), (0, 26), (76, 26))): b += tool(P, n, q[i] + dx + ox_, cy + oy_)
         b += "</g>"
-    # footer: the path here and the tools. Always visible
+    # footer: the career story and the tools. Always visible
     rule = lambda y: f'<path d="M0 {y}H{W}" stroke="{P["border"]}"/>'; head2 = lambda y, s: t(24 if m else 32, y, s, "caption", P["muted"], w=500)
-    dot = lambda X, Y, i: f'<circle cx="{X}" cy="{Y}" r="8" fill="{P["accent"]}" opacity=".25"/><circle cx="{X}" cy="{Y}" r="4.5" fill="{P["accent"]}"/>' if i == 3 else f'<circle cx="{X}" cy="{Y}" r="4.5" fill="{P["muted"]}"/>'
     if m:
-        top = ch + 256; b += rule(top) + head2(top + 32, "Tool stack")
-        for i, n in enumerate(TOOLS): b += tool(P, n, 24 + i % 2 * 176, top + 60 + i // 2 * 27)
-        top += 162; b += rule(top) + f'<path d="M28 {top + 29}V{top + 29 + 42 * 3}" stroke="{P["border"]}" stroke-width="2"/>'
-        for i, (n, ro, y) in enumerate(PATH): z = top + 34 + i * 42; b += dot(28, z - 5, i) + t(46, z, n, "title", P["text"]) + t(46, z + 18, ro, "caption", P["muted"]) + t(376, z, y, "caption", P["muted"], "end")
+        top = ch + 256; b += rule(top) + story(P, top, m); top += STORY_H[1]; b += rule(top) + head2(top + 34, "Tool stack")
+        for i, n in enumerate(TOOLS): b += tool(P, n, 24 + i % 2 * 176, top + 63 + i // 2 * 28)
     else:
-        b += rule(ch) + rule(ch + 92) + head2(ch + 119, "Tool stack")
-        for i, (n, ro, y) in enumerate(PATH):
-            X = 32 + i * 200; b += dot(X + 5, ch + 23, i) + t(X + 18, ch + 28, y, "caption", P["muted"]) + t(X, ch + 54, n, "title", P["text"]) + t(X, ch + 74, ro, "caption", P["muted"])
-            if i < 3: b += f'<path d="M{X + (64 if y == "2023" else 106)} {ch + 23}H{X + 192}" stroke="{P["border"]}" stroke-width="2"/>'
-        x = 32
-        for n, w in zip(TOOLS, (70, 68, 112, 124, 104, 84, 74, 72)): b += tool(P, n, x, ch + 146); x += w + 9
+        top = ch + STORY_H[0]; b += rule(ch) + story(P, ch, m) + rule(top) + head2(top + 30, "Tool stack"); x = 32
+        for n, w in zip(TOOLS, (70, 68, 112, 124, 104, 84, 74, 72)): b += tool(P, n, x, top + 60); x += w + 9
     b += "</g>" + rect(.5, .5, W - 1, H - 1, 12, "none", P["border"]) + f'<g class="cu">{CURSOR(dict(text="#111111", bg="#ffffff"))}</g>'
     return svg(W, H, "Rahul Salunke's work in four full-colour scenes. A cursor changes one setting in each: the weight of the name, how often Otium says stand up, when Tabber calls a tab stale, and the time of day on Everest.", css, b)
 
-# python3 scripts/build.py [native|clean] [folder]
-native = (sys.argv[1:] or ["native"])[0] == "native"; O = Path(sys.argv[2]) if len(sys.argv) > 2 else O
 for th in COLOR:
-    for m, n in ((False, "d"), (True, "m")): (O / f"card-{th}-{n}.svg").write_text(card(th, m, native))
+    for m, n in ((False, "d"), (True, "m")): (O / f"card-{th}-{n}.svg").write_text(card(th, m))
     for n, label, w in (("linkedin", "LinkedIn", 126), ("x", "@RahulSalunkeux", 186)): (O / f"link-{n}-{th}.svg").write_text(link(COLOR[th], n, label, w))

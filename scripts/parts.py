@@ -91,7 +91,7 @@ def realm():
       f'<path d="M0 216V210C40 200 84 203 124 199C168 192 196 170 238 157C262 150 280 152 300 163C326 180 350 194 380 204V216Z" fill="url(#rs)"/><path d="M124 199C168 192 196 170 238 157C262 150 280 152 300 163" fill="none" stroke="#e2a88f" stroke-width="1.2" class="dawn"/>'
       f'<rect y="106" width="380" height="110" fill="#0b0a1a" opacity=".62" class="dark"/></g>')
 
-PATH = [("MIT Institute of Design", "M.Des, User Experience", "2021–2023"), ("Capillary Technologies", "Product Design Intern", "2023"), ("Oracle NetSuite", "UX Designer II", "2023–2026"), ("My own products", "Open to design roles", "Now")]
+PAST = [("Oracle NetSuite", "UX Designer II", "2023–2026"), ("Capillary Technologies", "Product Design Intern", "2023"), ("MIT Institute of Design", "M.Des, User Experience", "2021–2023")]
 
 # ---------- tool logos, drawn once and reused ----------
 # Figma and VS Code from Devicon (MIT); Claude, OpenAI, GitHub and Cursor from Simple Icons (CC0);
@@ -153,3 +153,22 @@ MARK = dict(linkedin="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.03
 def link(P, n, label, w):
     c = ("#0a66c2" if P["bg"] == "#ffffff" else "#4c9be8") if n == "linkedin" else P["text"]
     return svg(w, 44, label, "text{font-family:'SG',system-ui,sans-serif}", rect(.5, .5, w - 1, 43, 12, P["surface"], P["border"]) + f'<path transform="translate(16 13) scale(.75)" d="{MARK[n]}" fill="{c}"/>' + t(44, 27, label, "label", P["text"]))
+
+# ---------- glass: see-through floating surfaces over the coloured scenes ----------
+def glass(x, y, w, h, r):
+    return (f'<rect x="{x}" y="{y + 6}" width="{w}" height="{h}" rx="{r}" fill="#000" opacity=".2" filter="url(#sh)"/>'
+            f'<rect x="{x + .5}" y="{y + .5}" width="{w - 1}" height="{h - 1}" rx="{r}" fill="#000" fill-opacity=".16"/><rect x="{x + .5}" y="{y + .5}" width="{w - 1}" height="{h - 1}" rx="{r}" fill="url(#gl)" stroke="url(#ge)"/>')
+GLASS = ('<linearGradient id="gl" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>'
+         '<linearGradient id="ge" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>')
+
+# ---------- the career section: now first, the past as a quiet list ----------
+NOW = ("Shipping my own apps", "Designed by me, built with Claude Code.", "One is out, two are on the way.")
+STORY_H = (156, 310)                             # height on desktop, phone
+def story(P, top, m):
+    x = 24 if m else 32
+    b = f'<circle cx="{x + 6}" cy="{top + 38}" r="9" fill="{P["accent"]}" opacity=".25"/><circle cx="{x + 6}" cy="{top + 38}" r="5" fill="{P["accent"]}"/>' + t(x + 22, top + 43, "Now", "caption", P["accent"], w=500)
+    b += T(x, top + 77, NOW[0], 28 if m else 27, P["text"], 700, cls="d") + t(x, top + 104, NOW[1], "caption", P["muted"]) + t(x, top + 124, NOW[2], "caption", P["muted"])
+    for i, (n, r, y) in enumerate(PAST):
+        if m: z = top + 170 + i * 50; b += t(24, z, n, "title", P["text"]) + t(24, z + 18, r, "caption", P["muted"]) + t(376, z, y, "caption", P["muted"], "end")
+        else: z = top + 48 + i * 36; b += t(372, z, n, "title", P["text"]) + t(562, z, r, "caption", P["muted"]) + t(814, z, y, "caption", P["muted"], "end")
+    return b
