@@ -7,7 +7,7 @@ COLOR = {  # roles, on GitHub's own surfaces so the card belongs to the page
 TYPE = dict(display=(50, 700, "d"), body=(16, 500, ""), label=(15, 500, ""), title=(15, 600, ""), caption=(14, 400, ""))  # size, weight, font class
 RADIUS = dict(sm=4, md=8, lg=12)
 STROKE = dict(hairline=1, selection=1.5)
-MOTION = dict(ease="cubic-bezier(.645,.045,.355,1)", loop=20, fade=.18, move=.9, drag=1.4)  # seconds
+MOTION = dict(ease="cubic-bezier(.645,.045,.355,1)", loop=22, fade=.18, move=.9, drag=1.4)  # seconds
 # Each project brings its own theme, taken from the real product.
 OTIUM = {  # Sage, from Otium's DESIGN-SYSTEM.md
  "dark":  dict(bg="#1c1c1e", surface="#262628", border="#333336", text="#f2f2f2", muted="#9f9fa3", track="#38383b", accent="#7fb09f", hover="#2c2c2e"),
@@ -18,7 +18,7 @@ TABBER = {  # from Tabber's popup.css
  "light": dict(bg="#ffffff", text="#1f1f1f", muted="#6b6b6b", border="#e3e3e3", hover="#f3f3f3", accent="#1a73e8"),
 }
 REALM = dict(night="#17132e", violet="#513d68", haze="#a58bb0", amber="#e8a964", snow="#472b4e", rock="#2b2036")  # the Everest scene; same in both themes
-SCENES = [0, 3.4, 9.6, 15, 20]  # when each scene starts, in seconds: name, Otium, Tabber, Realm, end
+SCENES = [0, 3.4, 10.2, 17, 22]  # when each scene starts, in seconds: name, Otium, Tabber, Realm, end
 # one bold colour per scene, the same in dark and light
 SCENE = dict(name=dict(bg="#cf3a1c", deep="#b32d12", ink="#fff4ec"), otium=dict(bg="#2f5145", deep="#274539", ink="#f3f7f1", lit="#8fc4b0"),
              tabber=dict(bg="#1c4fb8", deep="#17439e", ink="#ffffff"), realm=dict(bg="#513d68", ink="#ffffff"))

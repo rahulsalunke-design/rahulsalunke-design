@@ -1,5 +1,5 @@
-"""Drawing helpers and the three product demos."""
-import base64, html
+"""Drawing helpers, tool logos, the three product demos and their native frames."""
+import base64, html, re
 from pathlib import Path
 from system import *
 D, S, EASE = MOTION["loop"], SCENES, MOTION["ease"]
@@ -91,4 +91,65 @@ def realm():
       f'<path d="M0 216V210C40 200 84 203 124 199C168 192 196 170 238 157C262 150 280 152 300 163C326 180 350 194 380 204V216Z" fill="url(#rs)"/><path d="M124 199C168 192 196 170 238 157C262 150 280 152 300 163" fill="none" stroke="#e2a88f" stroke-width="1.2" class="dawn"/>'
       f'<rect y="106" width="380" height="110" fill="#0b0a1a" opacity=".62" class="dark"/></g>')
 
-PAST = [("Oracle NetSuite", "UX Designer II", "2023–2026"), ("Capillary Technologies", "Product Design Intern", "2023"), ("MIT Institute of Design", "M.Des, User Experience", "2021–2023")]
+PATH = [("MIT Institute of Design", "M.Des, User Experience", "2021–2023"), ("Capillary Technologies", "Product Design Intern", "2023"), ("Oracle NetSuite", "UX Designer II", "2023–2026"), ("My own products", "Open to design roles", "Now")]
+
+# ---------- tool logos, drawn once and reused ----------
+# Figma and VS Code from Devicon (MIT); Claude, OpenAI, GitHub and Cursor from Simple Icons (CC0);
+# Paper's mark from paper.design; Antigravity from its app icon.
+TOOLS = dict(figma="Figma", paper="Paper", claude="Claude Code", openai="OpenAI Codex", antigravity="Antigravity", vscode="VS Code", cursor="Cursor", github="GitHub")
+def logos(P):
+    d, out = Path(__file__).resolve().parents[1] / "icons", ""
+    for n in TOOLS:
+        if n == "antigravity":
+            out += f'<symbol id="i-{n}" viewBox="6 6 52 52"><image width="64" height="64" href="data:image/png;base64,{base64.b64encode((d / "antigravity.png").read_bytes()).decode()}"/></symbol>'; continue
+        s = (d / f"{n}.svg").read_text(); vb = re.search(r'viewBox="([^"]+)"', s)[1]
+        s = re.sub(r"<title>.*?</title>", "", re.search(r"<svg[^>]*>(.*)</svg>", s, re.S)[1])
+        s = re.sub(r'id="(\w+)"', rf'id="{n}-\1"', s); s = re.sub(r"url\(#(\w+)\)", rf"url(#{n}-\1)", s)
+        c = {"claude": "#D97757"}.get(n, P["text"]); out += f'<symbol id="i-{n}" viewBox="{vb}"><g fill="{c}">{s}</g></symbol>'
+    return out
+def tool(P, n, x, y, z=17):                      # y is the text baseline; returns the mark with its name
+    return f'<use href="#i-{n}" x="{x}" y="{y - z * .5 - 5:.1f}" width="{z}" height="{z}"/>' + t(x + z + 7, y, TOOLS[n], "caption", P["text"])
+
+# ---------- native frames: where each app really lives ----------
+def tray(x, y, z, c):                            # Otium's own menu bar icon
+    k = z / 580
+    return (f'<g transform="translate({x} {y}) scale({k:.4f}) translate(-222 -222)"><circle cx="512" cy="512" r="250" fill="none" stroke="{c}" stroke-opacity=".35" stroke-width="70"/>'
+            f'<path d="M512 262A250 250 0 1 1 262 512" fill="none" stroke="{c}" stroke-width="70" stroke-linecap="round"/><path d="M387 578A125 125 0 0 1 637 578Z" fill="{c}"/><path d="M352 578H672" stroke="{c}" stroke-width="48" stroke-linecap="round"/></g>')
+def mac(w, h, k, art, dark, m):
+    """A Mac desktop. The app hangs from its menu bar icon. Returns the art and the icon's centre."""
+    bar, ink = ("#1b2622", "#f2f6f4") if dark else ("#eef4f0", "#1c2622"); ix = 200 if m else 262; pw = 380 * k
+    px = min(max(ix - pw / 2, 8), w - pw - 8)
+    b = (f'<defs><clipPath id="mc"><rect width="{w}" height="{h}" rx="10"/></clipPath><linearGradient id="mw" x2=".6" y2="1"><stop stop-color="#a9cbb9"/><stop offset="1" stop-color="#5b8a77"/></linearGradient></defs>'
+         f'<g clip-path="url(#mc)"><rect width="{w}" height="{h}" fill="url(#mw)"/><circle cx="{w * .2:.0f}" cy="{h}" r="{h * .62:.0f}" fill="#fff" opacity=".13"/><path d="M0 {h * .8:.0f}H{w}V{h}H0Z" fill="#2f5145" opacity=".28"/>'
+         f'<rect width="{w}" height="26" fill="{bar}"/>')
+    x = 14
+    for s, wt, a in (("Finder", 700, 52), ("File", 400, 34), ("Edit", 400, 36), ("View", 400, 0))[:2 if m else 4]: b += T(x, 17.5, s, 13, ink, wt); x += a
+    b += '<g class="on1">' + rect(ix - 15, 3, 30, 20, 5, ink, None, 'opacity=".18"') + "</g>" + tray(ix - 8, 5, 16, ink)
+    r = w - 14; b += T(r, 17.5, "9:41" if m else "Mon 9:41 AM", 13, ink, 500, "end"); r -= 44 if m else 94
+    b += rect(r - 22.5, 8.5, 20, 10, 3, "none", ink, 'stroke-opacity=".5"') + rect(r - 20.5, 10.5, 13, 6, 1.5, ink) + f'<path d="M{r - 1} 11.5v4" stroke="{ink}" stroke-opacity=".5" stroke-width="1.5"/>'
+    wx = r - 40; b += f'<path d="M{wx - 7} 11.5a10 10 0 0 1 14 0M{wx - 4} 14.7a5.6 5.6 0 0 1 8 0" fill="none" stroke="{ink}" stroke-width="1.7" stroke-linecap="round"/><circle cx="{wx}" cy="18" r="1.3" fill="{ink}"/>'
+    b += f'</g><g class="pop1" style="transform-origin:{ix}px 28px">' + rect(px, 34, pw, 216 * k, 12, "#000", None, 'opacity=".35" filter="url(#sh)"') + f'<g transform="translate({px:.1f} 31) scale({k})">{art}</g></g>'
+    return f'<g {SYS} class="sys">{b}</g>', (ix, 13)
+def chrome(w, h, k, art, dark, m):
+    """A Chrome window. Tabber opens from the toolbar, and archived tabs leave the strip."""
+    strip, on, field, ink, mut, page, line = ("#1f2023", "#3a3b3f", "#28292c", "#e8eaed", "#9aa0a6", "#151618", "#292b2e") if dark else ("#dee3ea", "#ffffff", "#eff2f6", "#202124", "#5f6368", "#ffffff", "#e6e9ed")
+    pw = 380 * k; px = w - pw - 8; ix = w - 50; tw = (w - (58 if m else 84)) / 5; x0 = 12 if m else 62
+    b = f'<defs><clipPath id="cc"><rect width="{w}" height="{h}" rx="10"/></clipPath></defs><g clip-path="url(#cc)"><rect width="{w}" height="{h}" fill="{page}"/><rect width="{w}" height="34" fill="{strip}"/>'
+    if not m: b += "".join(f'<circle cx="{16 + i * 16}" cy="17" r="5" fill="{c}"/>' for i, c in enumerate(("#ff5f57", "#febc2e", "#28c840")))
+    short = ("On tab…", "Zeigar…", "Design…", "Otium", "Calen…")
+    for i, (l, n, d, c) in enumerate(TABS):
+        X = x0 + i * tw; b += f'<g class="{"gone" if d >= 7 else "strip"}">' + (f'<path d="M{X:.1f} 34V14a7 7 0 0 1 7-7H{X + tw - 7:.1f}a7 7 0 0 1 7 7V34Z" fill="{on}"/>' if i == 3 else "")
+        b += rect(round(X + 7, 1), 14, 12, 12, 3, c) + T(round(X + 13, 1), 23.2, l, 8, "#fff", 700, "middle") + T(round(X + 23, 1), 24, short[i], 11, ink if i == 3 else mut) + "</g>"
+    b += f'<rect y="34" width="{w}" height="32" fill="{on}"/><path d="M22 45l-5 5 5 5M17 50h11" fill="none" stroke="{mut}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' + rect(40, 39, w - 122, 22, 11, field) + T(54, 54, "github.com", 12, mut)
+    b += '<g class="on2">' + rect(ix - 13, 37, 26, 26, 13, ink, None, 'opacity=".16"') + "</g>" + rect(ix - 8, 42, 16, 16, 4, "#1c4fb8") + icon("list", ix - 5.5, 44.5, 11, "#fff", 2.6) + "".join(f'<circle cx="{w - 20}" cy="{y}" r="1.5" fill="{mut}"/>' for y in (45, 50, 55))
+    b += "".join(rect(24, 90 + i * 24, (w - 48) * f, 9, 4.5, line) for i, f in enumerate((.42, .86, .78, .82, .6, .8, .5)) if 90 + i * 24 < h - 14)
+    b += f'</g><g class="pop2" style="transform-origin:{ix}px 64px">' + rect(px, 72, pw, 216 * k, 10, "#000", None, 'opacity=".4" filter="url(#sh)"') + f'<g transform="translate({px:.1f} 68) scale({k})">{art}</g></g>'
+    return f'<g {SYS} class="sys">{b}</g>', (ix, 50), tw
+
+# ---------- link buttons under the card ----------
+# LinkedIn and X marks from Simple Icons (CC0)
+MARK = dict(linkedin="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z",
+  x="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z")
+def link(P, n, label, w):
+    c = ("#0a66c2" if P["bg"] == "#ffffff" else "#4c9be8") if n == "linkedin" else P["text"]
+    return svg(w, 44, label, "text{font-family:'SG',system-ui,sans-serif}", rect(.5, .5, w - 1, 43, 12, P["surface"], P["border"]) + f'<path transform="translate(16 13) scale(.75)" d="{MARK[n]}" fill="{c}"/>' + t(44, 27, label, "label", P["text"]))
