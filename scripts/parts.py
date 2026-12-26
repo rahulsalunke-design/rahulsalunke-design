@@ -162,13 +162,13 @@ GLASS = ('<linearGradient id="gl" x2="0" y2="1"><stop stop-color="#fff" stop-opa
          '<linearGradient id="ge" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>')
 
 # ---------- the career section: now first, the past as a quiet list ----------
-NOW = ("Open to new roles", "UX and product design.", "Also building three products of my own.")
-STORY_H = (156, 310)                             # height on desktop, phone
+NOW = ("AI-native", "product designer", "Open to new UX and product design roles")
+STORY_H = (160, 318)                             # height on desktop, phone
 def story(P, top, m):
     x = 24 if m else 32
     b = f'<circle cx="{x + 6}" cy="{top + 38}" r="9" fill="{P["accent"]}" opacity=".25"/><circle cx="{x + 6}" cy="{top + 38}" r="5" fill="{P["accent"]}"/>' + t(x + 22, top + 43, "Now", "caption", P["accent"], w=500)
-    b += T(x, top + 77, NOW[0], 28 if m else 27, P["text"], 700, cls="d") + t(x, top + 104, NOW[1], "caption", P["muted"]) + t(x, top + 124, NOW[2], "caption", P["muted"])
+    b += "".join(T(x, top + 75 + i * 30, NOW[i], 28, P["text"], 700, cls="d") for i in (0, 1)) + t(x, top + 131, NOW[2], "caption", P["muted"])
     for i, (n, r, y) in enumerate(PAST):
-        if m: z = top + 170 + i * 50; b += t(24, z, n, "title", P["text"]) + t(24, z + 18, r, "caption", P["muted"]) + t(376, z, y, "caption", P["muted"], "end")
-        else: z = top + 48 + i * 36; b += t(372, z, n, "title", P["text"]) + t(562, z, r, "caption", P["muted"]) + t(814, z, y, "caption", P["muted"], "end")
+        if m: z = top + 178 + i * 50; b += t(24, z, n, "title", P["text"]) + t(24, z + 18, r, "caption", P["muted"]) + t(376, z, y, "caption", P["muted"], "end")
+        else: z = top + 49 + i * 37; b += t(372, z, n, "title", P["text"]) + t(562, z, r, "caption", P["muted"]) + t(814, z, y, "caption", P["muted"], "end")
     return b
