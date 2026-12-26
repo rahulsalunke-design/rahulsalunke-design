@@ -101,7 +101,7 @@ def card(th, m):
     # who
     fs, y1, y2 = (70, 84 + e, 150 + e) if m else (96, 122, 210)
     sc0 = back_name(W, ch, tx, y1, y2, fs, m) + "".join(f'<text x="{tx}" y="{y}" font-size="{fs}" fill="{ink("name")}" font-weight="700" class="d wt">{w}</text>' for w, y in (("Rahul", y1), ("Salunke", y2)))
-    sc0 += t(tx + 2, 188 + e if m else 252, "UX designer who builds. Open to roles." if m else "UX designer who builds the thing too. Open to UX and product design roles.", "body", ink("name"))
+    sc0 += t(tx + 2, 188 + e if m else 252, "UX designer who builds the thing too.", "body", ink("name"))
     for i, (kind, n, st) in enumerate((("otium", "Otium", "Out now"), ("tabber", "Tabber", "WIP"), ("realm", "Realm" if m else "Digital Experience Realm", "WIP"))):
         X = tx + i * (tw0 + gap0); X0 = X + pad
         sc0 += f'<g class="fl" style="animation-delay:-{i * 1.3:.1f}s">' + glass(X, py, tw0, ph + pad * 2 + (40 if m else 30), 14) + f'<g transform="translate({X0:.1f} {py + pad}) scale({pk:.4f})">{still(kind, th)}</g>'

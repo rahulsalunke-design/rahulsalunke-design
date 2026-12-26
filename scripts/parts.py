@@ -162,7 +162,7 @@ GLASS = ('<linearGradient id="gl" x2="0" y2="1"><stop stop-color="#fff" stop-opa
          '<linearGradient id="ge" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>')
 
 # ---------- the career section: now first, the past as a quiet list ----------
-NOW = ("Shipping my own apps", "Designed by me, built with Claude Code.", "One is out, two are on the way.")
+NOW = ("Open to new roles", "UX and product design.", "Also building three products of my own.")
 STORY_H = (156, 310)                             # height on desktop, phone
 def story(P, top, m):
     x = 24 if m else 32
