@@ -1,512 +1,130 @@
-#!/usr/bin/env python3
-"""Build the README's SVGs.
-
-    python3 scripts/build.py
-
-- src/*.svg are hand-made templates (the hero). Their {{FONTS}} placeholder is
-  replaced with the brand fonts, embedded as base64: GitHub shows SVGs as
-  images, and images can't load web fonts.
-- The timeline, projects and tool stack are generated from the data
-  below. To change a project, edit PROJECTS and rebuild.
-
-Everything is written to assets/.
-"""
-import base64
-from html import escape
+"""Builds the profile card into assets/: card-<dark|light>-<d|m>.svg (d = desktop, m = phone).
+Run: python3 scripts/build.py"""
+import random, re
 from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent
-
-# --------------------------------------------------------------------------
-# Content
-# --------------------------------------------------------------------------
-
-# "Previously associated with" timeline, oldest first.
-# logo: "mitid" (redrawn vector), "oracle" (icons/oracle.svg), or "capillary"
-# (icons/capillary.png if present, otherwise a text placeholder).
-ASSOCIATIONS = [
-    {"name": "MIT Institute of Design", "role": "M.Des, User Experience", "years": "2021 – 2023", "kind": "Education", "logo": "mitid"},
-    {"name": "Capillary Technologies", "role": "Product Design Intern", "years": "2023", "kind": "Work", "logo": "capillary"},
-    {"name": "Oracle NetSuite", "role": "UX Designer II", "years": "2023 – 2026", "kind": "Work", "logo": "oracle"},
-]
-
-# icon: one of "moon", "tabs", "book", "peak". status: small pill, top right.
-PROJECTS = [
-    {
-        "slug": "otium",
-        "name": "Otium",
-        "kind": "macOS app",
-        "status": "Beta v2.2 available",  # update with each Otium release
-        "lines": ["Pomodoro for your body: stand, sip and", "look away, each on its own clock."],
-        "chips": ["Electron", "React", "TypeScript"],
-        "accent": "#6FD3A8",
-        "icon": "moon",
-    },
-    {
-        "slug": "tabber",
-        "name": "Tabber",
-        "kind": "Chrome extension",
-        "status": "WIP",
-        "lines": ["Find the tabs gathering dust, then", "clear them out in one go."],
-        "chips": ["JavaScript", "Chrome API"],
-        "accent": "#F5B544",
-        "icon": "tabs",
-    },
-    {
-        "slug": "digital-experience-realm",
-        "name": "Digital Experience Realm",
-        "kind": "Web experience",
-        "status": "WIP",
-        "lines": ["Everest, Antarctica, Point Nemo.", "Go there, look around, stay a while."],
-        "chips": ["Paper", "Claude Code", "Antigravity"],
-        "accent": "#4DB2FF",
-        "icon": "peak",
-    },
-]
-
-# Logos live in icons/ (Figma and VS Code from Devicon, MIT; Claude, OpenAI,
-# GitHub and Cursor from Simple Icons, CC0; Paper's mark from paper.design).
-# "color" fills single-colour logos; None keeps the logo's own colours.
-TOOLS = [
-    {"name": "Figma", "icon": "figma.svg", "color": None},
-    {"name": "Paper", "icon": "paper.svg", "color": None},
-    {"name": "Claude Code", "icon": "claude.svg", "color": "#D97757"},
-    {"name": "OpenAI Codex", "icon": "openai.svg", "color": "#FFFFFF"},
-    {"name": "VS Code", "icon": "vscode.svg", "color": None},
-    {"name": "Cursor", "icon": "cursor.svg", "color": "#FFFFFF"},
-    {"name": "GitHub", "icon": "github.svg", "color": "#FFFFFF"},
-]
-TOOLS = [t for t in TOOLS if not t.get("hidden")]
-
-# Hidden for now: the "Case studies on rahulsalunke.in" link on the timeline.
-# Set to True to bring it back (and un-comment the Portfolio button in README.md).
-SHOW_PORTFOLIO = False
-
-# --------------------------------------------------------------------------
-# Shared pieces
-# --------------------------------------------------------------------------
-
-BG = "#0B0F14"
-
-
-def font_face(family: str, file: str) -> str:
-    data = base64.b64encode((ROOT / "fonts" / file).read_bytes()).decode()
-    return (
-        f"@font-face{{font-family:'{family}';font-weight:300 700;"
-        f"src:url(data:font/woff2;base64,{data}) format('woff2');}}"
-    )
-
-
-FONTS = font_face("Space Grotesk", "SpaceGrotesk.woff2") + font_face("Geist", "Geist.woff2")
-
-BASE_CSS = """
-.display{font-family:'Space Grotesk',ui-sans-serif,system-ui,sans-serif}
-.body{font-family:'Geist',ui-sans-serif,system-ui,sans-serif}
-.up{animation:up .8s cubic-bezier(.2,.7,.2,1) both}
-@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
-"""
-
-
-def text_width(s: str, size: float) -> float:
-    """Rough width of Geist text; good enough to size chips."""
-    narrow, wide = set("il.,'|!:;· 1→"), set("mwMW")
-    units = sum(0.3 if c in narrow else 0.82 if c in wide else 0.6 if c.isupper() else 0.53 for c in s)
-    return units * size
-
-
-def chips(x: float, y: float, labels, size=15, color="#fff") -> str:
-    out = []
-    for label in labels:
-        w = text_width(label, size) + 26
-        h = size + 17
-        # Baseline = chip centre + half of Geist's cap height (~0.71em), so the
-        # letters sit optically centred in the pill.
-        base = y + h / 2 + size * 0.355
-        out.append(
-            f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{h}" rx="{h / 2}" '
-            f'fill="{color}" fill-opacity=".06" stroke="{color}" stroke-opacity=".14"/>'
-            f'<text x="{x + w / 2:.1f}" y="{base:.1f}" text-anchor="middle" class="body" '
-            f'font-size="{size}" fill="#fff" fill-opacity=".72">{escape(label)}</text>'
-        )
-        x += w + 10
-    return "".join(out)
-
-
-def svg(w: int, h: int, title: str, body: str, extra_css: str = "") -> str:
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
-        f'role="img" aria-label="{escape(title)}">'
-        f"<title>{escape(title)}</title>"
-        f"<defs><style>{FONTS}{BASE_CSS}{extra_css}</style>"
-        f'<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">'
-        f'<circle cx="2" cy="2" r="1.1" fill="#fff" fill-opacity=".07"/></pattern></defs>'
-        f"{body}</svg>"
-    )
-
-
-def section(w: int, h: int, top: bool = False, bottom: bool = False, r: float = 28) -> str:
-    """Plain full-bleed background so stacked images read as one block.
-    Only the very first and last images round their outer corners."""
-    a, b = (r if top else 0), (r if bottom else 0)
-    d = (f"M0 {a}A{a} {a} 0 0 1 {a} 0H{w - a}A{a} {a} 0 0 1 {w} {a}"
-         f"V{h - b}A{b} {b} 0 0 1 {w - b} {h}H{b}A{b} {b} 0 0 1 0 {h - b}Z")
-    return f'<path d="{d}" fill="{BG}"/>'
-
-
-def panel(w: int, h: int, r: float = 28) -> str:
-    return (
-        f'<rect width="{w}" height="{h}" rx="{r}" fill="{BG}"/>'
-        f'<rect width="{w}" height="{h}" rx="{r}" fill="url(#dots)"/>'
-        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="{r - .5}" fill="none" stroke="#fff" stroke-opacity=".08"/>'
-    )
-
-
-# --------------------------------------------------------------------------
-# Previously associated with (timeline)
-#   Desktop: logos on a horizontal dotted line, oldest to newest.
-#   Phone:   a vertical line with one stop per row.
-# --------------------------------------------------------------------------
-
-WORK_COLOR, EDU_COLOR = "#4DB2FF", "#C792EA"
-
-
-def org_logo(o, x: float, cy: float, h: float, anchor: str = "middle") -> str:
-    """Logo about h tall, vertically centred on cy. anchor: middle (x = centre) or start (x = left)."""
-    kind = o["logo"]
-    if kind == "oracle":
-        # Official Oracle NetSuite logo (netsuite.com, dark-background version):
-        # small ORACLE above a large NetSuite, viewBox 88.2 x 32.
-        oh = h * 1.5
-        ow = oh * 88.1991 / 32
-        left = x - ow / 2 if anchor == "middle" else x
-        inner = (ROOT / "icons" / "oracle-netsuite.svg").read_text()
-        return inner.replace("<svg ", f'<svg x="{left:.1f}" y="{cy - oh / 2:.1f}" width="{ow:.1f}" height="{oh:.1f}" ', 1)
-    if kind == "mitid":
-        # MIT ID mark: orange rounded square with a square window and a dot, plus the name.
-        m = h * 1.4  # mark size
-        tw = text_width("MIT INSTITUTE", h * 0.6) + m * 0.3 + m
-        left = x - tw / 2 if anchor == "middle" else x
-        top = cy - m / 2
-        s = m / 100
-        mark = (
-            f'<g transform="translate({left:.1f} {top:.1f}) scale({s:.4f})">'
-            '<path fill-rule="evenodd" fill="#F2A71E" d="M18 0H82A18 18 0 0 1 100 18V82A18 18 0 0 1 82 100H18A18 18 0 0 1 0 82V18A18 18 0 0 1 18 0Z'
-            'M34 26H74A8 8 0 0 1 82 34V74A8 8 0 0 1 74 82H34A8 8 0 0 1 26 74V34A8 8 0 0 1 34 26Z'
-            'M14.5 14.5m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z"/></g>'
-        )
-        tx = left + m * 1.3
-        fs = h * 0.6
-        return mark + (
-            f'<text x="{tx:.1f}" y="{cy - fs * 0.12:.1f}" class="body" font-size="{fs:.1f}" font-weight="500" letter-spacing=".5" fill="#fff">MIT INSTITUTE</text>'
-            f'<text x="{tx:.1f}" y="{cy + fs * 0.98:.1f}" class="body" font-size="{fs:.1f}" font-weight="500" letter-spacing=".5" fill="#fff">OF DESIGN</text>'
-        )
-    # capillary
-    png = ROOT / "icons" / "capillary.png"
-    if png.exists():
-        # Butterfly + "capillary" wordmark (300 x 65 file), with TECHNOLOGIES set
-        # under the wordmark so the full company name reads clearly.
-        ih = h * 1.2
-        w = ih * 300 / 65
-        fs = h * 0.4
-        block = ih + fs * 1.1
-        top = cy - block / 2
-        left = x - w / 2 if anchor == "middle" else x
-        tx = left + w * 0.285  # where the wordmark starts, after the butterfly
-        data = base64.b64encode(png.read_bytes()).decode()
-        return (
-            f'<image x="{left:.1f}" y="{top:.1f}" width="{w:.1f}" height="{ih:.1f}" href="data:image/png;base64,{data}"/>'
-            f'<text x="{tx:.1f}" y="{top + ih + fs * 0.95:.1f}" class="body" font-size="{fs:.1f}" font-weight="500" '
-            f'letter-spacing="{fs * 0.32:.1f}" fill="#fff" fill-opacity=".85">TECHNOLOGIES</text>'
-        )
-    return (
-        f'<text x="{x:.1f}" y="{cy + h * 0.36:.1f}" text-anchor="{anchor}" class="display" font-size="{h * 1.05:.0f}" '
-        f'font-weight="700" fill="#fff">capillary</text>'
-    )
-
-
-def timeline(mobile: bool = False) -> str:
-    title = "Previously associated with: " + "; ".join(f'{o["name"]}, {o["role"]}, {o["years"]}' for o in ASSOCIATIONS)
-    parts = []
-    if not mobile:
-        W, H, pad, gap = 1280, 330, 64, 24
-        cw = (W - 2 * pad - 2 * gap) / 3
-        y = 196
-        parts += [section(W, H),
-                  f'<text x="{pad}" y="72" class="body up" font-size="15" font-weight="500" letter-spacing="2.2" fill="#fff" fill-opacity=".45">PREVIOUSLY ASSOCIATED WITH</text>',
-                  (f'<text x="{W - pad}" y="72" text-anchor="end" class="body up" font-size="16" fill="#4DB2FF">Case studies on rahulsalunke.in  ↗</text>' if SHOW_PORTFOLIO else ''),
-                  f'<line x1="{pad}" y1="{y}" x2="{W - pad}" y2="{y}" stroke="#fff" stroke-opacity=".12" stroke-dasharray="4 6"/>']
-        for i, o in enumerate(ASSOCIATIONS):
-            cx = pad + cw / 2 + i * (cw + gap)
-            c = WORK_COLOR if o["kind"] == "Work" else EDU_COLOR
-            parts.append(
-                f'<g class="up" style="animation-delay:{i * .15:.2f}s">{org_logo(o, cx, 140, 30)}'
-                f'<circle cx="{cx:.1f}" cy="{y}" r="7" fill="{BG}" stroke="{c}" stroke-width="2.5"/>'
-                f'<text x="{cx:.1f}" y="{y + 44}" text-anchor="middle" class="body" font-size="17" font-weight="500" fill="#fff" fill-opacity=".85">{escape(o["role"])}</text>'
-                f'<text x="{cx:.1f}" y="{y + 72}" text-anchor="middle" class="body" font-size="15" fill="#fff" fill-opacity=".45">{o["years"]}  ·  {o["kind"]}</text></g>'
-            )
-        return svg(W, H, title, "".join(parts))
-    W, pad, step, top = 720, 48, 150, 128
-    H = top + step * len(ASSOCIATIONS) - 30 + pad
-    lx = pad + 10
-    parts += [section(W, H),
-              f'<text x="{pad}" y="72" class="body up" font-size="20" font-weight="500" letter-spacing="2.2" fill="#fff" fill-opacity=".45">PREVIOUSLY ASSOCIATED WITH</text>',
-              f'<line x1="{lx}" y1="{top + 10}" x2="{lx}" y2="{top + step * (len(ASSOCIATIONS) - 1) + 10}" stroke="#fff" stroke-opacity=".14" stroke-dasharray="4 6"/>']
-    for i, o in enumerate(ASSOCIATIONS):
-        y = top + i * step
-        c = WORK_COLOR if o["kind"] == "Work" else EDU_COLOR
-        parts.append(
-            f'<g class="up" style="animation-delay:{i * .15:.2f}s">'
-            f'<circle cx="{lx}" cy="{y + 10}" r="8" fill="{BG}" stroke="{c}" stroke-width="3"/>'
-            f'{org_logo(o, lx + 40, y + 10, 30, anchor="start")}'
-            f'<text x="{lx + 40}" y="{y + 64}" class="body" font-size="21" font-weight="500" fill="#fff" fill-opacity=".85">{escape(o["role"])}</text>'
-            f'<text x="{lx + 40}" y="{y + 94}" class="body" font-size="18" fill="#fff" fill-opacity=".45">{o["years"]}  ·  {o["kind"]}</text></g>'
-        )
-    return svg(W, H, title, "".join(parts))
-
-
-# --------------------------------------------------------------------------
-# Projects
-#   Desktop: one full-width row per project (1280 wide).
-#   Phone:   one card per project (640 wide).
-# --------------------------------------------------------------------------
-
-ICONS = {
-    # a crescent moon
-    "moon": '<path d="M34 16a16 16 0 1 0 14 22A13 13 0 0 1 34 16z" fill="none" stroke="{a}" stroke-width="2.5" stroke-linejoin="round"/>',
-    # stacked browser tabs
-    "tabs": '<rect x="14" y="26" width="36" height="22" rx="4" fill="none" stroke="{a}" stroke-width="2.5"/>'
-            '<path d="M18 26v-5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5" fill="none" stroke="{a}" stroke-width="2.5"/>'
-            '<path d="M34 21h9a3 3 0 0 1 3 3v2" fill="none" stroke="{a}" stroke-width="2.5" stroke-opacity=".5"/>',
-    # a mountain with the sun rising behind it
-    "peak": '<path d="M12 47L27 25L36 38L41 31L52 47Z" fill="none" stroke="{a}" stroke-width="2.5" stroke-linejoin="round"/>'
-            '<circle cx="43" cy="20" r="4.5" fill="none" stroke="{a}" stroke-width="2.5"/>',
-    # an open book
-    "book": '<path d="M32 22c-5-4-11-5-17-4v26c6-1 12 0 17 4 5-4 11-5 17-4V18c-6-1-12 0-17 4z" fill="none" stroke="{a}" stroke-width="2.5" stroke-linejoin="round"/>'
-            '<path d="M32 22v26" stroke="{a}" stroke-width="2.5"/>',
-}
-
-
-def glow(gid: str, a: str, cx: str) -> str:
-    return (
-        f'<radialGradient id="{gid}" cx="{cx}" cy="0%" r="80%"><stop offset="0" stop-color="{a}" stop-opacity=".2"/>'
-        f'<stop offset="1" stop-color="{a}" stop-opacity="0"/></radialGradient>'
-    )
-
-
-def icon(p, x, y, scale: float = 1) -> str:
-    a = p["accent"]
-    return (
-        f'<g transform="translate({x} {y}) scale({scale})"><rect width="64" height="64" rx="16" fill="{a}" fill-opacity=".1" stroke="{a}" stroke-opacity=".3"/>'
-        f'{ICONS[p["icon"]].format(a=a)}</g>'
-    )
-
-
-def status_pill(right: float, cy: float, text: str, a: str, size: int) -> str:
-    """Status label in the card's accent colour, right edge at `right`."""
-    w, h = text_width(text, size) + 24, size + 15
-    return (
-        f'<rect x="{right - w:.1f}" y="{cy - h / 2:.1f}" width="{w:.1f}" height="{h}" rx="{h / 2}" '
-        f'fill="{a}" fill-opacity=".12" stroke="{a}" stroke-opacity=".4"/>'
-        f'<text x="{right - w / 2:.1f}" y="{cy + size * 0.355:.1f}" text-anchor="middle" class="body" '
-        f'font-size="{size}" font-weight="500" fill="{a}">{escape(text)}</text>'
-    )
-
-
-def card_phone(p, i: int, w: int) -> tuple[str, int]:
-    """One stacked card for the phone image. Returns (svg, height)."""
-    H = 312
-    a = p["accent"]
-    long_name = len(p["name"]) >= 16
-    lines = "".join(
-        f'<text x="32" y="{186 + j * 30}" class="body" font-size="21" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
-        for j, l in enumerate(p["lines"])
-    )
-    return (
-        f"<defs>{glow(f'g{i}', a, '100%')}</defs>{panel(w, H, 18)}"
-        f'<rect width="{w}" height="{H}" rx="18" fill="url(#g{i})"/>'
-        f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 32, 40, 0.81)}'
-        f'<text x="138" y="64" class="body" font-size="15" font-weight="500" letter-spacing="1.8" fill="{a}">{escape(p["kind"].upper())}</text>'
-        f'<text x="138" y="{101 if long_name else 105}" class="display" font-size="{26 if long_name else 34}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
-        f'{status_pill(w - 32, 58, p["status"], a, 16)}'
-        f'<line x1="32" y1="138" x2="{w - 32}" y2="138" stroke="#fff" stroke-opacity=".07"/>'
-        f"{lines}"
-        f'{chips(32, 240, p["chips"], size=17)}</g>'
-    ), H
-
-
-def card_desktop(p, i: int, w: float) -> tuple[str, int]:
-    """One of the three side-by-side cards. Returns (svg, height)."""
-    H = 300
-    a = p["accent"]
-    name_size = 24 if len(p["name"]) < 16 else 21
-    lines = "".join(
-        f'<text x="28" y="{196 + j * 24}" class="body" font-size="16" fill="#fff" fill-opacity=".6">{escape(l)}</text>'
-        for j, l in enumerate(p["lines"])
-    )
-    return (
-        f"<defs>{glow(f'g{i}', a, '100%')}</defs>{panel(w, H, 18)}"
-        f'<rect width="{w}" height="{H}" rx="18" fill="url(#g{i})"/>'
-        f'<g class="up" style="animation-delay:{i * 0.12:.2f}s">{icon(p, 28, 28, 0.75)}'
-        f'{status_pill(w - 28, 52, p["status"], a, 13)}'
-        f'<text x="28" y="124" class="body" font-size="13" font-weight="500" letter-spacing="1.6" fill="{a}">{escape(p["kind"].upper())}</text>'
-        f'<text x="28" y="156" class="display" font-size="{name_size}" font-weight="500" fill="#fff">{escape(p["name"])}</text>'
-        f"{lines}"
-        f'{chips(28, 240, p["chips"], size=13)}</g>'
-    ), H
-
-
-def projects(mobile: bool = False) -> str:
-    """All projects in one image, with boxes lined up with the experience boxes.
-    Desktop: three cards side by side. Phone: cards stacked."""
-    title = "Currently building: " + "; ".join(f'{p["name"]} ({p["status"]}): {" ".join(p["lines"])}' for p in PROJECTS)
-    if mobile:
-        W, inset, gap = 720, 48, 16
-        w = W - 2 * inset
-        parts, y = [], 0
-        for i, p in enumerate(PROJECTS):
-            body, h = card_phone(p, i, w)
-            parts.append(f'<g transform="translate({inset} {y})">{body}</g>')
-            y += h + gap
-        return svg(W, y - gap, title, section(W, y - gap) + "".join(parts))
-    W, inset, gap = 1280, 64, 24
-    w = (W - 2 * inset - 2 * gap) / 3
-    parts = []
-    for i, p in enumerate(PROJECTS):
-        body, h = card_desktop(p, i, w)
-        parts.append(f'<g transform="translate({inset + i * (w + gap):.1f} 0)">{body}</g>')
-    return svg(W, h, title, section(W, h) + "".join(parts))
-
-
-# --------------------------------------------------------------------------
-# Design tool stack
-#   Desktop: one row of tiles. Phone: a grid of four columns.
-# --------------------------------------------------------------------------
-
-import re
-
-
-def logo(t, i: int, x: float, y: float, size: float) -> str:
-    """Place a logo file as a nested <svg>, with its ids made unique."""
-    raw = (ROOT / "icons" / t["icon"]).read_text()
-    raw = re.sub(r"<title>.*?</title>", "", raw)
-    raw = re.sub(r'id="([^"]+)"', rf'id="t{i}-\1"', raw)
-    raw = re.sub(r"url\(#([^)]+)\)", rf"url(#t{i}-\1)", raw)
-    raw = raw.replace("<svg ", f'<svg x="{x:.1f}" y="{y:.1f}" width="{size}" height="{size}" ', 1)
-    if t["color"]:
-        raw = raw.replace("<svg ", f'<svg fill="{t["color"]}" ', 1)
-    return raw
-
-
-def tools(mobile: bool = False) -> str:
-    W = 720 if mobile else 1280
-    pad = 48 if mobile else 64
-    gap = 16 if mobile else 24
-    cols = 4 if mobile else len(TOOLS)
-    rows = -(-len(TOOLS) // cols)
-    tw = (W - 2 * pad - (cols - 1) * gap) / cols
-    th = 150 if mobile else 140
-    top = 108
-    H = top + rows * th + (rows - 1) * gap + pad - 8
-    head = 20 if mobile else 15
-    icon_size = 52 if mobile else 48
-    parts = [section(W, H)]
-    parts.append(
-        f'<text x="{pad}" y="72" class="body up" font-size="{head}" font-weight="500" letter-spacing="2.2" '
-        'fill="#fff" fill-opacity=".45">DESIGN TOOL STACK</text>'
-    )
-    for i, t in enumerate(TOOLS):
-        r, c = divmod(i, cols)
-        x = pad + c * (tw + gap)
-        y = top + r * (th + gap)
-        cx = x + tw / 2
-        parts.append(
-            f'<g class="up" style="animation-delay:{0.1 + i * 0.08:.2f}s">'
-            f'<rect x="{x:.1f}" y="{y}" width="{tw:.1f}" height="{th}" rx="18" fill="#fff" fill-opacity=".025" stroke="#fff" stroke-opacity=".08"/>'
-            f"{logo(t, i, cx - icon_size / 2, y + 28, icon_size)}"
-            f'<text x="{cx:.1f}" y="{y + th - 26}" text-anchor="middle" class="body" font-size="{20 if mobile else 16}" '
-            f'font-weight="500" fill="#fff" fill-opacity=".72">{escape(t["name"])}</text></g>'
-        )
-    title = "Design tool stack: " + ", ".join(t["name"] for t in TOOLS)
-    return svg(W, H, title, "".join(parts))
-
-
-# --------------------------------------------------------------------------
-# Section label, link buttons and closing quote
-# --------------------------------------------------------------------------
-
-
-def label(text: str, mobile: bool = False) -> str:
-    W, H, size, inset = (720, 72, 22, 48) if mobile else (1280, 64, 15, 64)
-    t = text.upper()
-    body = section(W, H) + (
-        f'<text x="{inset}" y="{H / 2 + size / 3:.0f}" class="body" font-size="{size}" font-weight="500" letter-spacing="2.2" '
-        f'fill="#8B949E">{escape(t)}</text>'
-        f'<line x1="{inset + text_width(t, size) + 2.2 * len(t) + 24:.0f}" y1="{H / 2:.0f}" x2="{W - inset}" y2="{H / 2:.0f}" stroke="#8B949E" stroke-opacity=".3"/>'
-    )
-    return svg(W, H, text, body)
-
-
-def button(text: str, primary: bool) -> str:
-    W, H = 300, 72
-    fill = "#fff" if primary else BG
-    color = BG if primary else "#fff"
-    body = (
-        f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="{(H - 2) / 2}" fill="{fill}" '
-        f'stroke="#fff" stroke-opacity="{1 if primary else .18}"/>'
-        f'<text x="{W / 2}" y="{H / 2 + 7}" text-anchor="middle" class="body" font-size="20" font-weight="500" fill="{color}">{escape(text)}  ↗</text>'
-    )
-    return svg(W, H, text, body)
-
-
-def quote(mobile: bool = False) -> str:
-    if mobile:
-        W, H = 720, 200
-        q = (
-            '<text x="360" y="64" text-anchor="middle" class="display" font-size="36" fill="#fff" fill-opacity=".38">“Curiosity is the Compass.</text>'
-            '<text x="360" y="112" text-anchor="middle" class="display" font-size="36" fill="#fff">Design is the Direction.”</text>'
-        )
-        sig_y = 160
-    else:
-        W, H = 1280, 150
-        q = (
-            '<text x="640" y="68" text-anchor="middle" class="display" font-size="30" fill="#fff" fill-opacity=".38">'
-            '“Curiosity is the Compass. <tspan fill-opacity="1" fill="#fff">Design is the Direction.</tspan>”</text>'
-        )
-        sig_y = 112
-    body = section(W, H, bottom=True) + q + (
-        f'<text x="{W / 2}" y="{sig_y}" text-anchor="middle" class="body" font-size="{20 if mobile else 16}" '
-        f'fill="#fff" fill-opacity=".3">Rahul Salunke  ·  India</text>'
-    )
-    return svg(W, H, "Curiosity is the Compass. Design is the Direction.", body)
-
-
-# --------------------------------------------------------------------------
-# Build
-# --------------------------------------------------------------------------
-
-
-def write(name: str, content: str) -> None:
-    out = ROOT / "assets" / name
-    out.write_text(content)
-    print(f"built assets/{name}  ({out.stat().st_size // 1024} KB)")
-
-
-assets = ROOT / "assets"
-assets.mkdir(exist_ok=True)
-for old in assets.glob("*.svg"):  # start clean so renamed files don't linger
-    old.unlink()
-for src in sorted((ROOT / "src").glob("*.svg")):
-    write(src.name, src.read_text().replace("{{FONTS}}", FONTS))
-write("timeline.svg", timeline())
-write("timeline-m.svg", timeline(mobile=True))
-write("projects.svg", projects())
-write("projects-m.svg", projects(mobile=True))
-write("tools.svg", tools())
-write("tools-m.svg", tools(mobile=True))
-write("label-building.svg", label("Currently building"))
-write("label-building-m.svg", label("Currently building", mobile=True))
-write("btn-portfolio.svg", button("Portfolio", primary=True))
-write("btn-linkedin.svg", button("LinkedIn", primary=False))
-write("quote.svg", quote())
-write("quote-m.svg", quote(mobile=True))
+from system import *
+from parts import *
+O = Path(__file__).resolve().parents[1] / "assets"; O.mkdir(exist_ok=True)
+OTIUM_VERSION = "v2.3"  # update when a new Otium release is out
+ADV = {300: dict(R=631,S=616,a=574,e=598,h=612,k=527,l=236,n=612,u=611), 700: dict(R=632,S=606,a=578,e=577,h=616,k=564,l=266,n=616,u=616)}  # measured in the browser
+
+def still(kind, th):
+    """A product demo frozen at its best moment, for the first scene."""
+    if kind == "realm": s = re.sub(r'<rect [^>]*class="dark"/>', "", realm()); s = re.sub(r'id="r([a-z])"', r'id="p\1"', s); s = re.sub(r"url\(#r([a-z])\)", r"url(#p\1)", s).replace('class="stars"', 'opacity=".35"')
+    elif kind == "otium": s = re.sub(r'<g class="m(?:15|25|35)">.*?</g>', "", otium(OTIUM[th]))
+    else: s = re.sub(r'<g class="s[0124]">.*?</g>', "", tabber(TABBER[th])); s = re.sub(r'<g class="press">.*?</g>', "", s)
+    return re.sub(r' class="(?!sys)[^"]*"', "", s)
+def back_name(W, H, x, y1, y2, fs, m):
+    c = SCENE["name"]; b = f'<rect width="{W}" height="{H}" fill="{c["bg"]}"/>'
+    b += f'<text x="{-30 if m else 120}" y="{H + (20 if m else 70)}" font-size="{560 if m else 880}" fill="{c["deep"]}" class="d wt" font-weight="700">R</text>'
+    g = ""
+    for y in (y1, y2):
+        for k in (0, .496, .7): g += f'<path d="M0 {y - fs * k:.1f}H{W}"/>'
+    css = ""; n = 0
+    for word, y in (("Rahul", y1), ("Salunke", y2)):
+        a = b7 = 0
+        for ch in word + "|":
+            X = x + b7 * fs / 1000; dx = (a - b7) * fs / 1000
+            g += f'<g class="gv" style="--g:{dx:.2f}px"><path d="M{X:.1f} {y - fs * .8:.1f}V{y + fs * .1:.1f}"/></g>'
+            if ch != "|": a += ADV[300][ch]; b7 += ADV[700][ch]
+    return b + f'<g stroke="{c["ink"]}" stroke-opacity=".34" fill="none">{g}</g>'
+def back_otium(W, H, cx, cy, r):
+    c = SCENE["otium"]; L = 2 * 3.14159 * r; b = f'<rect width="{W}" height="{H}" fill="{c["bg"]}"/>'
+    b += "".join(f'<circle cx="{cx}" cy="{cy}" r="{r * k:.0f}" fill="none" stroke="{c["deep"]}" stroke-width="{r * .13:.0f}"/>' for k in (1.42, 1.84, 2.26))
+    b += f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#3f6a5a" stroke-width="{r * .13:.0f}"/>'
+    ang = [(0, L * .75)]
+    b += f'<circle r="{r}" transform="translate({cx} {cy}) rotate(-90)" fill="none" stroke="{c["lit"]}" stroke-width="{r * .13:.0f}" stroke-linecap="round" stroke-dasharray="{L:.0f}" stroke-dashoffset="{L * .25:.0f}" class="big"/>'
+    return b, L
+def back_tabber(W, H, n):
+    c = SCENE["tabber"]; b = f'<rect width="{W}" height="{H}" fill="{c["bg"]}"/>'; R = random.Random(7); hues = ["#ffb63d", "#ff7a59", "#7fe0b8", "#a9c7ff", "#ff9ecb", "#ffffff"]
+    cols = 4 if n < 40 else 7; rows = n // cols; cw, ch = W / cols, H / rows
+    for i in range(n):
+        x = (i % cols) * cw + R.uniform(-14, 14) + (cw / 2 if (i // cols) % 2 else 0) - cw * .3; y = (i // cols) * ch + R.uniform(-6, 6) + 4; a = R.uniform(-9, 9); w = R.uniform(104, 138)
+        keep = i in (cols * (rows - 1) + cols // 2, cols * (rows - 1) + 1)
+        b += f'<g transform="translate({x:.0f} {y:.0f}) rotate({a:.1f})"><g class="{"" if keep else "fall"}" style="animation-delay:{R.uniform(0, .45):.2f}s"><rect width="{w:.0f}" height="32" rx="8" fill="#2f63cf" stroke="#5b87e4"/><circle cx="16" cy="16" r="6" fill="{R.choice(hues)}"/><rect x="30" y="13" width="{w - 60:.0f}" height="6" rx="3" fill="#8fb0f2"/><path d="M{w - 19:.0f} 12l8 8m0-8l-8 8" stroke="#8fb0f2" stroke-width="1.6" stroke-linecap="round"/></g></g>'
+    return b
+def back_realm(W, H, k, ox):
+    s = realm().replace('cx="318"', 'cx="256"')                       # sun rises off the summit's shoulder
+    s = s.replace('fill="#8b7296"/>', 'fill="#8b7296" class="dawn"/>').replace('<rect width="380" height="216" rx="8"/>', '<rect width="380" height="216"/>')
+    return f'<g transform="translate({ox} 0) scale({k})">{s}</g>'
+
+def card(th, m):
+    P = COLOR[th]; W, H = (400, 778) if m else (846, 520); ch = 346 if m else H
+    ox, oy = (10, 74) if m else (222, 112)
+    LP = (12, 12, 198, 190); RP = (622, 12, 212, 258); BP = (12, 214, 198, 294)
+    q, sw, sy = (24, 352, 408) if m else (RP[0] + 18, RP[2] - 36, RP[1] + 58); fr = [1, 2 / 3, 1, 1]
+    names = ["Rahul", "Otium", "Tabber", "Realm"] if m else ["Rahul Salunke", "Otium", "Tabber", "Realm"]
+    rows = [(14 + i * 93, 14) for i in range(4)] if m else [(18, 46 + i * 37) for i in range(4)]; rw, rh = (93 if m else 186), (32 if m else 35)
+    pick = lambda i: (rows[i][0] + rw * .7, rows[i][1] + 18); knob = lambda i, f: (q + sw * f + 2, sy + 2); btn = (ox + 96, oy + 192)
+    g0 = [.2] + [s + .3 + MOTION["move"] for s in S[1:4]]; g1 = [g + MOTION["drag"] for g in g0]; click = g1[2] + 1.3; G = lambda i: g0[i] + .15
+    css = "".join(show(f"sc{i}", S[i], S[i + 1], int(i == 0)) for i in range(4))
+    cu, hl = [(0, at(*knob(0, 0)))], [(0, at(*rows[0]))]
+    for i in range(4):
+        cu += ([(S[i] + .3, at(*pick(i)))] if i else []) + [(g0[i], at(*knob(i, 0))), (G(i), at(*knob(i, 0))), (g1[i], at(*knob(i, fr[i]))), (g1[i] + .5, at(*knob(i, fr[i])))]
+        if i == 2: cu += [(click - .1, at(*btn)), (S[3] - 1, at(*btn))]
+        cu.append((S[i + 1] - .02, at(*(pick(i + 1) if i < 3 else knob(0, 0))))); hl += [(S[i] + .16 if i else 0, at(*rows[i])), (S[i + 1], at(*rows[i]))]
+        css += K(f"k{i}", [(0, at(0, 0)), (G(i), at(0, 0)), (g1[i], at(sw * fr[i], 0)), (D, at(sw * fr[i], 0))], at(sw * fr[i], 0) + ";") + K(f"f{i}", [(0, "transform:scaleX(0)"), (G(i), "transform:scaleX(0)"), (g1[i], "transform:none"), (D, "transform:none")])
+    cu.append((D, at(*knob(0, 0)))); css += K("cu", cu, at(*knob(0, 1)) + ";") + K("hl", hl, at(*rows[0]) + ";")
+    two = lambda c, i, a, z, base="": K(c, [(0, a), (G(i), a), (g1[i], z), (D, z)], base)
+    css += two("wt", 0, "font-weight:300", "font-weight:700") + two("gv", 0, "transform:translateX(var(--g))", "transform:none")
+    so = lambda v: f"stroke-dashoffset:{v:.1f}"; css += two("ring", 1, so(C * .75), so(C * .25))
+    r = 150 if m else 250; bo, L = back_otium(W, ch, W / 2 if m else 412, 180 if m else 262, r); css += two("big", 1, so(L * .75), so(L * .25))
+    d = g1[1] - G(1); c1, c2, c3 = G(1) + d * .38, G(1) + d * .52, G(1) + d * .7
+    css += step("m15", 0, c1) + step("m25", c1, c2) + step("m35", c2, c3) + step("m45", c3, D, 1); x = {}
+    for n, e in ((52, .39), (41, .49), (23, .62)): x[n] = G(2) + (g1[2] - G(2)) * e; css += K(f"h{n}", [(0, op(0)), (x[n], op(0)), (x[n] + .15, op(1)), (D, op(1))])
+    css += step("s0", 0, x[52]) + step("s1", x[52], x[41]) + step("s2", x[41], x[23]) + step("s3", x[23], click + .1) + step("s4", click + .1, D, 1)
+    css += K("btn", [(0, op(.5)), (x[52], op(.5)), (x[52] + .15, op(1)), (click + .2, op(1)), (click + .4, op(.5)), (D, op(.5))]) + K("press", [(0, op(0)), (click - .1, op(0)), (click, op(1)), (click + .25, op(0)), (D, op(0))], "opacity:0;")
+    gone = "opacity:0;transform:translateX(-14px)"; css += K("gone", [(0, "opacity:1;transform:none"), (click + .1, "opacity:1;transform:none"), (click + .35, gone), (D, gone)], "opacity:0;") + K("up", [(0, at(0, 0)), (click + .3, at(0, 0)), (click + .75, at(0, -78)), (D, at(0, -78))], at(0, -78) + ";")
+    fall = f"opacity:0;transform:translateY(120px) rotate(8deg)"; css += K("fall", [(0, "opacity:1;transform:none"), (click + .1, "opacity:1;transform:none"), (click + .8, fall), (D, fall)], "", "cubic-bezier(.5,0,.75,.4)")
+    css += two("dawn", 3, op(0), op(1)) + two("stars", 3, op(1), op(.25)) + two("dark", 3, op(.62), op(0), "opacity:0;") + two("sun", 3, at(0, 34), at(0, 0))
+    css += "text{font-family:'SG',system-ui,sans-serif;font-variant-numeric:tabular-nums}.sys text{font-family:inherit}.d{font-kerning:none}"
+    # scenes
+    nx, fs = (20, 70) if m else (222, 100); y1, y2 = (112, 178) if m else (104, 196)
+    ink = lambda k: SCENE[k]["ink"]
+    b = f'<defs><clipPath id="card"><rect width="{W}" height="{H}" rx="12"/></clipPath><clipPath id="cv"><rect width="{W}" height="{ch}"/></clipPath><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="12"/></filter></defs><g clip-path="url(#card)">'
+    shadow = lambda X, Y, w, h, o=.28: f'<rect x="{X}" y="{Y + 8}" width="{w}" height="{h}" rx="12" fill="#000" opacity="{o}" filter="url(#sh)"/>'
+    sc0 = back_name(W, ch, nx, y1, y2, fs, m) + "".join(f'<text x="{nx}" y="{y}" font-size="{fs}" fill="{ink("name")}" font-weight="700" class="d wt">{w}</text>' for w, y in (("Rahul", y1), ("Salunke", y2)))
+    sc0 += t(nx + 3, y2 + (28 if m else 42), "UX designer who builds. Open to roles." if m else "UX designer who builds the thing too.", "body", ink("name"), w=500) + ("" if m else t(nx + 3, y2 + 66, "Open to UX and product design roles.", "body", ink("name"), w=500))
+    k, gap0, py = (.29, 13, 230) if m else (.505, 18, 318); pw, ph = 380 * k, 216 * k
+    for i, (kind, n, st) in enumerate((("otium", "Otium", "macOS, out now"), ("tabber", "Tabber", "In progress"), ("realm", "Realm" if m else "Digital Experience Realm", "In progress"))):
+        X = nx + i * (pw + gap0); sc0 += shadow(X, py, pw, ph, .3) + f'<g transform="translate({X:.1f} {py}) scale({k})">{still(kind, th)}</g>' + t(f"{X + 2:.1f}", py + ph + (21 if m else 24), n, "label", ink("name"), w=600) + t(f"{X + 2:.1f}", py + ph + (38 if m else 43), "Out now" if m and i == 0 else st, "caption", ink("name"), w=500)
+    def demo(k, back, art, l1, l2):
+        say = "".join(t(ox + 2, oy + (244 if m else 254) + j * 24, l, "body", ink(k), w=500) for j, l in enumerate((l1, l2)) if l)
+        return back + shadow(ox, oy, 380, 216) + f'<g transform="translate({ox} {oy})">{art}</g>' + say
+    sc1 = demo("otium", bo, otium(OTIUM[th]), *(("", "") if m else ("Pomodoro for your body: stand, sip and", "look away, each on its own clock.")))
+    chip = lambda s, y, w, c: f'<rect x="{ox}" y="{y}" width="{w}" height="34" rx="8" fill="{c}"/>' + t(ox + 12, y + 22.5, s, "body", "#fff", w=500)
+    if m: sc1 += chip("Pomodoro for your body, not just your focus.", oy + 222, 380, "#1d362c")
+    sc2 = demo("tabber", back_tabber(W, ch, 32 if m else 77), tabber(TABBER[th]), "", "")
+    sc2 += chip("Find the tabs gathering dust, then clear them." if m else "Find the tabs, then clear them out in one go.", oy + (222 if m else 234), 380, "#12357f")
+    kx = (1.6, -128) if m else (2.41, -30); tx, ty = (22, 92) if m else (222, 84); big = 27 if m else 42
+    title = [("Digital Experience Realm", ty)] if m else [("Digital Experience", ty), ("Realm", ty + 44)]
+    sc3 = back_realm(W, ch, *kx) + "".join(f'<text x="{tx}" y="{y}" font-size="{big}" fill="#fff" font-weight="600" class="d">{s}</text>' for s, y in title)
+    ly = title[-1][1] + (28 if m else 36); sc3 += t(tx + 1, ly, "Everest, Antarctica, Point Nemo.", "body", "#fff", w=500) + ("" if m else t(tx + 1, ly + 24, "Go there, look around, stay a while.", "body", "#fff", w=500))
+    b += f'<g clip-path="url(#cv)">' + "".join(f'<g class="sc{i}">{s}</g>' for i, s in enumerate((sc0, sc1, sc2, sc3))) + "</g>"
+    # floating panels
+    panel = lambda X, Y, w, h: shadow(X, Y, w, h, .22) + rect(X + .5, Y + .5, w - 1, h - 1, 12, P["surface"], P["border"], 'fill-opacity=".97"')
+    if m: b += panel(10, 10, 380, 40) + f'<rect y="{ch}" width="{W}" height="{H - ch}" fill="{P["surface"]}"/><path d="M0 584H400" stroke="{P["border"]}"/>'
+    else: b += panel(*LP) + panel(*BP) + panel(*RP) + t(28, 36, "Layers", "caption", P["muted"], w=500)
+    b += f'<g class="hl">{rect(0, 0, rw, rh, 8, P["selected"])}</g>'
+    chips = [("#cf3a1c", None), ("#2f5145", "eye"), ("#1c4fb8", "list"), ("#513d68", None)]
+    for i, ((X, Y), n) in enumerate(zip(rows, names)):
+        if m: b += t(X + rw / 2, Y + 21, n, "label", P["text"], "middle"); continue
+        c, ic = chips[i]; b += rect(X + 8, Y + 6.5, 22, 22, 6, c)
+        b += {0: T(X + 19, Y + 22, "R", 13, "#fff", 700, "middle", "d"), 3: f'<path d="M{X + 11} {Y + 24}l5-8 3 4 3-3 5 7z" fill="#f0bd86"/>'}.get(i) or icon(ic, X + 12.5, Y + 11, 13, "#fff", 2.2)
+        b += t(X + 40, Y + 22.5, n, "label", P["text"])
+    hx, hy = (24, 616) if m else (28, 240); b += t(hx, hy, "Before this", "caption", P["muted"], w=500)
+    for i, (n, ro, y) in enumerate(PAST):
+        z = hy + (28 if m else 32) + i * (42 if m else 80); b += t(hx, z, n, "title", P["text"], w=600) + t(hx, z + (18 if m else 20), ro, "caption", P["muted"]) + (t(376, z, y, "caption", P["muted"], "end") if m else t(hx, z + 39, y, "caption", P["muted"]))
+    o, k = OTIUM[th], TABBER[th]; N = SCENE
+    info = [("Weight", "Light", "Bold", [("Font", "Space Grotesk"), ("Does", "Design, code"), ("Based in", "India")], [N["name"]["deep"], N["name"]["bg"], N["name"]["ink"]]),
+            ("Stand up every", "15 min", "60 min", [("Type", "macOS app"), ("Status", f"{OTIUM_VERSION} out now"), ("Built with", "Electron")], [N["otium"]["bg"], N["otium"]["lit"], o["accent"], o["surface"]]),
+            ("Untouched for", "60 days", "7 days", [("Type", "Chrome"), ("Status", "In progress"), ("Built with", "JavaScript")], [N["tabber"]["bg"], k["accent"], k["hover"], k["bg"]]),
+            ("Time of day", "Night", "Dawn", [("Type", "Web"), ("Status", "In progress"), ("Built with", "Three.js")], [REALM[c] for c in ("night", "violet", "haze", "amber")])]
+    dx, my, gap = (100, sy + 66, 26) if m else (78, sy + 74, 27)
+    for i, (la, lo, hi, meta, sws) in enumerate(info):
+        cy = my + 3 * gap; b += f'<g class="sc{i}">' + t(q, sy - 20, la, "title", P["text"]) + slider(P, q, sy, sw, i, lo, hi, fr[i]) + "".join(t(q, my + j * gap, a, "caption", P["muted"]) + t(q + dx, my + j * gap, v, "caption", P["text"]) for j, (a, v) in enumerate(meta))
+        b += t(q, cy, "Colours", "caption", P["muted"]) + "".join(rect(q + dx + j * 24 + .5, cy - 14.5, 19, 19, 5, c, P["border"]) for j, c in enumerate(sws)) + "</g>"
+    b += "</g>" + rect(.5, .5, W - 1, H - 1, 12, "none", P["border"]) + f'<g class="cu">{CURSOR(dict(text="#111111", bg="#ffffff"))}</g>'
+    return svg(W, H, "A design tool showing Rahul Salunke's work in four full-colour scenes. A cursor changes one setting in each: the weight of the name, how often Otium says stand up, when Tabber calls a tab stale, and the time of day on Everest.", css, b)
+for th in COLOR:
+    for m, s in ((0, "d"), (1, "m")): (O / f"card-{th}-{s}.svg").write_text(card(th, m))

@@ -2,3 +2,4 @@
 .DS_Store
 preview.html
 drafts/
+__pycache__/
